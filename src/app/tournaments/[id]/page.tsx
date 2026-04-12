@@ -121,133 +121,125 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                         </div>
                     )}
 
-                    {/* Logged in — show sleek registration form */}
+                    {/* Logged in — show BGMI Team Registration form */}
                     {tournament.status === 'upcoming' && user && (
-                        <div className="bg-[#0f0f0f] border border-[#222] rounded-xl overflow-hidden shadow-2xl">
-                            <div className="p-5 md:p-6">
-                                <div className="flex justify-between items-center mb-6">
+                        <div className="bg-[#1c1c1c] border border-[#333] rounded-2xl overflow-hidden shadow-2xl">
+                            <div className="p-6 md:p-8">
+                                {/* Header */}
+                                <div className="flex justify-between items-start mb-6">
                                     <div>
-                                        <h2 className="text-xl font-bold text-white tracking-tight">Player Registration</h2>
-                                        <p className="text-[13px] text-[#00a3ff] mt-0.5 font-medium">{tournament.title} – {tournament.game || 'Free Fire'} – {tournament.format?.toUpperCase() || 'SOLO'}</p>
+                                        <h2 className="text-2xl font-bold text-white tracking-tight">BGMI Team Registration</h2>
+                                        <p className="text-sm text-[#aaa] mt-0.5 font-medium">{tournament.game || 'BGMI'}</p>
                                     </div>
-                                    <Link href="/tournaments" className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                    <Link href="/tournaments" className="px-4 py-1.5 rounded-lg border border-[#444] text-sm font-semibold text-white hover:bg-white/5 transition-colors">
+                                        Close
                                     </Link>
+                                </div>
+
+                                {/* Entry Fee / Wallet Balance summary */}
+                                <div className="bg-[#111] border border-[#333] rounded-xl p-5 mb-6 space-y-3">
+                                    <div className="flex justify-between items-center text-[15px]">
+                                        <span className="text-[#aaa] font-medium">Entry Fee</span>
+                                        <span className="text-white font-bold tracking-wide">₹{tournament.entry_fee || 200}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-[15px]">
+                                        <span className="text-[#aaa] font-medium">Wallet Balance</span>
+                                        <span className={`font-bold tracking-wide ${walletBalance < (tournament.entry_fee || 200) ? 'text-[#ff5252]' : 'text-white'}`}>
+                                            ₹{walletBalance}
+                                        </span>
+                                    </div>
+                                    {walletBalance < (tournament.entry_fee || 200) && (
+                                        <div className="text-xs text-[#ff5252] pt-2 border-t border-[#333]">
+                                            Insufficient balance. <Link href="/wallet" className="underline hover:text-white transition-colors">Add funds here</Link>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <form action={async (formData) => {
                                     'use server'
-                                    const playerName = formData.get('player_name') as string
-                                    const gameId     = formData.get('game_id')     as string
-                                    const inGameName = formData.get('in_game_name') as string
+                                    const teamName   = formData.get('team_name')   as string
+                                    const teamId     = formData.get('team_id')     as string
+                                    const leaderUid  = formData.get('leader_uid')  as string
+                                    const playerUids = formData.get('player_uids') as string
 
-                                    const result = await registerTeam(id, null, inGameName, playerName, gameId, '')
+                                    const result = await registerTeam(id, teamId || null, teamName || null, undefined, leaderUid, playerUids)
                                     if (result?.error) {
                                         throw new Error(result.error)
                                     }
                                     redirect(`/tournaments/${id}?registered=1`)
                                 }}>
-                                    
-                                    <div className="space-y-6 flex flex-col">
-                                        {/* Assigned Time Slot */}
-                                        <div className="flex flex-col gap-2">
-                                            <h3 className="text-[15px] font-bold text-white tracking-wide">Assigned Time Slot</h3>
-                                            <div className="border border-[#e68a00] rounded-xl bg-transparent py-4 px-2 text-center">
-                                                <p className="text-[#e68a00] font-bold text-[17px]">Auto-assigned on registration, 6:00 pm - 7:00 pm</p>
-                                                <p className="text-[#888] text-[13px] mt-1 font-medium">Your tournament slot will be assigned sequentially</p>
-                                            </div>
-                                        </div>
+                                    <div className="space-y-6">
 
-                                        <div className="flex flex-col gap-4">
-                                            <h3 className="text-[15px] font-bold text-white tracking-wide">Player Details</h3>
-
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-[13px] font-bold text-white tracking-wide">Player Name <span className="text-red-500">*</span></label>
-                                                    <input
-                                                        type="text"
-                                                        name="player_name"
-                                                        required
-                                                        placeholder="Enter your real name"
-                                                        className="w-full h-11 rounded-lg border border-[#333] bg-[#111] px-4 text-white text-[13px] focus:outline-none focus:border-[#e68a00] focus:ring-1 focus:ring-[#e68a00] transition-colors placeholder:text-[#555]"
-                                                    />
-                                                </div>
-
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-[13px] font-bold text-white tracking-wide">Game ID <span className="text-red-500">*</span></label>
-                                                    <input
-                                                        type="text"
-                                                        name="game_id"
-                                                        required
-                                                        placeholder="Your numeric game ID (e.g. 123456)"
-                                                        className="w-full h-11 rounded-lg border border-[#333] bg-[#111] px-4 text-white text-[13px] focus:outline-none focus:border-[#e68a00] focus:ring-1 focus:ring-[#e68a00] transition-colors placeholder:text-[#555]"
-                                                    />
-                                                </div>
+                                        {/* Team Name + Leader ID row */}
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                            {/* Team Name */}
+                                            <div className="space-y-2">
+                                                <label className="text-[13px] font-bold text-white tracking-wide">Team Name *</label>
+                                                {userTeams.length > 0 ? (
+                                                    <>
+                                                        <select
+                                                            name="team_id"
+                                                            className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors appearance-none"
+                                                        >
+                                                            {userTeams.map(team => (
+                                                                <option key={team.id} value={team.id}>{team.name}</option>
+                                                            ))}
+                                                        </select>
+                                                        <input type="hidden" name="team_name" value="" />
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <input
+                                                            type="text"
+                                                            name="team_name"
+                                                            required
+                                                            placeholder="Enter team name"
+                                                            className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555]"
+                                                        />
+                                                        <input type="hidden" name="team_id" value="" />
+                                                    </>
+                                                )}
                                             </div>
 
-                                            <div className="flex flex-col gap-2">
-                                                <label className="text-[13px] font-bold text-white tracking-wide">In-Game Name <span className="text-red-500">*</span></label>
+                                            {/* Team Leader In-Game ID */}
+                                            <div className="space-y-2">
+                                                <label className="text-[13px] font-bold text-white tracking-wide">Team Leader In-Game ID *</label>
                                                 <input
                                                     type="text"
-                                                    name="in_game_name"
+                                                    name="leader_uid"
                                                     required
-                                                    placeholder="Readable version of your game name (e.g. piyush)"
-                                                    className="w-full h-11 rounded-lg border border-[#333] bg-[#111] px-4 text-white text-[13px] focus:outline-none focus:border-[#e68a00] focus:ring-1 focus:ring-[#e68a00] transition-colors placeholder:text-[#555]"
+                                                    placeholder="Leader BGMI ID"
+                                                    className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555] placeholder:font-sans"
                                                 />
-                                                <p className="text-[#666] text-[11px] font-medium leading-[1.4]">Enter the readable/plain version of your stylized in-game name so admins can identify you from match results</p>
                                             </div>
                                         </div>
 
-                                        {/* Financial Summary Box */}
-                                        <div className="bg-[#111] border border-[#222] rounded-xl p-5 flex flex-col gap-4">
-                                            <div className="flex items-center justify-between pb-4 border-b border-[#222] px-2 text-center">
-                                                <div>
-                                                    <p className="text-[12px] text-[#777] font-bold mb-1">Entry Fee</p>
-                                                    <p className="text-[#ffab00] font-black text-[17px]">₹{tournament.entry_fee || 20}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[12px] text-[#777] font-bold mb-1">Prize Pool</p>
-                                                    <p className="text-[#00e676] font-black text-[17px]">₹{tournament.prize_pool || 420}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[12px] text-[#777] font-bold mb-1">Your Slot</p>
-                                                    <p className="text-white font-black text-[17px]">Pending</p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex justify-between items-center text-[14px]">
-                                                <div className="flex items-center gap-2">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffeb3b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-                                                    <span className="text-white font-bold">Deposit Balance</span>
-                                                </div>
-                                                <span className={`font-bold tracking-wide ${walletBalance < (tournament.entry_fee || 20) ? 'text-[#ff5252]' : 'text-white'}`}>
-                                                    ₹{walletBalance}
-                                                </span>
-                                            </div>
-                                            {walletBalance < (tournament.entry_fee || 20) && (
-                                                <div className="text-[11px] text-[#ff5252] flex items-center gap-1.5 pt-0.5">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                                                    Insufficient deposit balance. Only deposited money can be used for entries. Please top up.
-                                                </div>
-                                            )}
+                                        {/* Team Member In-Game IDs */}
+                                        <div className="space-y-2">
+                                            <label className="text-[13px] font-bold text-white tracking-wide">Team Member In-Game IDs *</label>
+                                            <textarea
+                                                name="player_uids"
+                                                required
+                                                rows={5}
+                                                placeholder="Enter all team member BGMI IDs (one per line)"
+                                                className="w-full rounded-lg border border-[#444] bg-[#111] p-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555] resize-y font-mono placeholder:font-sans"
+                                            ></textarea>
+                                            <p className="text-[#666] text-[12px] font-medium">Include all members except the team leader.</p>
                                         </div>
 
                                         {/* Actions */}
-                                        <div className="flex gap-4 pt-1">
-                                            <Link href="/tournaments" className="flex-[0.35] py-3.5 rounded-[10px] bg-[#1a1a1a] border border-[#333] text-white text-[15px] font-bold text-center hover:bg-[#222] transition-colors">
+                                        <div className="flex justify-end gap-3 pt-4 border-t border-[#2a2a2a]">
+                                            <Link href="/tournaments" className="px-6 py-3 rounded-xl border border-[#444] bg-transparent text-white text-sm font-bold hover:bg-white/5 transition-colors">
                                                 Cancel
                                             </Link>
                                             <button
                                                 type="submit"
-                                                disabled={walletBalance < (tournament.entry_fee || 20)}
-                                                className="flex-1 py-3.5 rounded-[10px] bg-[#a66a1a] text-white text-[15px] font-bold hover:bg-[#b57a2a] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                disabled={walletBalance < (tournament.entry_fee || 200)}
+                                                className="px-7 py-3 rounded-xl bg-[#ff5b22] text-white text-sm font-bold hover:bg-[#e04f1d] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
-                                                Register with Wallet ₹{tournament.entry_fee || 20}
+                                                Submit Registration
                                             </button>
                                         </div>
-                                        <p className="text-[#666] text-[11px] font-medium text-center mt-3 mx-4 leading-[1.4]">
-                                            By registering, you agree to our terms and conditions. Entry fee will be deducted from your wallet balance.
-                                        </p>
                                     </div>
                                 </form>
                             </div>

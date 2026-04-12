@@ -24,10 +24,8 @@ const navigation = [
     { name: 'Payment Management', href: '/admin/payments', icon: Wallet },
     { name: 'User Management', href: '/admin/users', icon: Users },
     { name: 'Top Players', href: '/admin/top-players', icon: Trophy },
-    { name: 'Featured Games', href: '/admin/featured-games', icon: Star },
     { name: 'Last Winners', href: '/admin/winners', icon: Award },
     { name: 'Tournaments', href: '/admin/tournaments', icon: Calendar },
-    { name: 'Settings', href: '/admin/settings', icon: Settings },
 ]
 
 export function AdminSidebar() {

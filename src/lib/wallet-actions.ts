@@ -29,12 +29,18 @@ export async function getWalletBalance(): Promise<{ data: WalletData | null; err
         return { data: null, error: 'Not authenticated' }
     }
 
-    // Get UPI ID from wallet table
-    const { data: walletData } = await supabase
-        .from('user_wallets')
-        .select('upi_id')
-        .eq('user_id', user.id)
-        .maybeSingle()
+    // Get UPI ID from wallet table (graceful — upi_id column may not exist yet)
+    let savedUpiId: string | null = null
+    try {
+        const { data: walletData } = await supabase
+            .from('user_wallets')
+            .select('upi_id')
+            .eq('user_id', user.id)
+            .maybeSingle()
+        savedUpiId = (walletData as any)?.upi_id ?? null
+    } catch {
+        // Column might not exist — ignore
+    }
 
     // Calculate balance directly from completed transactions (source of truth)
     const { data: deposits } = await supabase
@@ -58,7 +64,7 @@ export async function getWalletBalance(): Promise<{ data: WalletData | null; err
     return {
         data: {
             balance: calculatedBalance,
-            upi_id: walletData?.upi_id || null
+            upi_id: savedUpiId
         },
         error: null
     }
@@ -166,47 +172,48 @@ export async function createWithdrawalRequest(amount: number, bankDetails?: stri
         return { success: false, error: 'Not authenticated' }
     }
 
-    // Get wallet data
-    const { data: wallet, error: walletError } = await supabase
-        .from('user_wallets')
-        .select('balance, upi_id')
+    // Calculate real balance from transactions (source of truth)
+    const { data: deposits } = await supabase
+        .from('wallet_transactions')
+        .select('amount')
         .eq('user_id', user.id)
-        .single()
+        .eq('type', 'deposit')
+        .eq('status', 'completed')
 
-    if (walletError) {
-        return { success: false, error: walletError.message }
-    }
+    const { data: withdrawals } = await supabase
+        .from('wallet_transactions')
+        .select('amount')
+        .eq('user_id', user.id)
+        .eq('type', 'withdrawal')
+        .in('status', ['pending', 'processing', 'completed', 'approved'])
 
-    // Validate UPI ID or Bank Details exists
-    const effectiveBankDetails = bankDetails || wallet.upi_id;
+    const totalDeposits = deposits?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
+    const totalWithdrawals = withdrawals?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
+    const calculatedBalance = totalDeposits - totalWithdrawals
+
+    // Get UPI ID from wallet (may not exist if column missing — handled gracefully)
+    const { data: walletData } = await supabase
+        .from('user_wallets')
+        .select('upi_id')
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+    const savedUpiId: string | null = (walletData as any)?.upi_id ?? null
+    const effectiveBankDetails = bankDetails || savedUpiId
+
     if (!effectiveBankDetails) {
-        return { success: false, error: 'Please provide UPI ID or bank details for withdrawal' }
+        return { success: false, error: 'Please add your UPI ID in wallet settings before withdrawing' }
     }
 
     // Validate amount
     if (amount < 100) {
         return { success: false, error: 'Minimum withdrawal amount is ₹100' }
     }
-    if (amount > Number(wallet.balance)) {
-        return { success: false, error: 'Insufficient balance' }
+    if (amount > calculatedBalance) {
+        return { success: false, error: `Insufficient balance. Available: ₹${calculatedBalance}` }
     }
 
-    // 1. Create withdrawal request (The Trigger will automatically deduct balance)
-    const { error: requestError } = await supabase
-        .from('withdrawal_requests')
-        .insert({
-            user_id: user.id,
-            amount: amount,
-            upi_id: wallet.upi_id || 'N/A',
-            bank_details: effectiveBankDetails,
-            status: 'pending'
-        })
-
-    if (requestError) {
-        return { success: false, error: requestError.message }
-    }
-
-    // 3. Create transaction record
+    // Create the wallet_transactions record (this is what the admin panel reads)
     const { error: txError } = await supabase
         .from('wallet_transactions')
         .insert({
@@ -214,17 +221,17 @@ export async function createWithdrawalRequest(amount: number, bankDetails?: stri
             type: 'withdrawal',
             amount: amount,
             status: 'pending',
-            upi_id: wallet.upi_id,
-            notes: 'Withdrawal request created'
+            notes: `Withdrawal to UPI: ${effectiveBankDetails}`
         })
 
     if (txError) {
-        console.error('Failed to create transaction record:', txError);
+        return { success: false, error: txError.message }
     }
 
     revalidatePath('/', 'layout')
     revalidatePath('/wallet')
     revalidatePath('/admin/payments')
+    revalidatePath('/admin/wallet')
     return { success: true, error: null }
 }
 
