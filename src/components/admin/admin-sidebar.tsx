@@ -26,6 +26,7 @@ const navigation = [
     { name: 'User Management', href: '/admin/users', icon: Users },
     { name: 'Top Players', href: '/admin/top-players', icon: Trophy },
     { name: 'Last Winners', href: '/admin/winners', icon: Award },
+    { name: 'Leaderboard Edits', href: '/admin/leaderboard', icon: Trophy },
     { name: 'Tournaments', href: '/admin/tournaments', icon: Calendar },
     { name: 'Registrations', href: '/admin/registrations', icon: ClipboardList },
 ]
