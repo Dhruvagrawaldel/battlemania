@@ -21,7 +21,7 @@ const FEATURES = [
   },
   {
     title: 'Multiple Games',
-    description: 'Play your favorite games including PUBG, Free Fire, Valorant, and Call of Duty.',
+    description: 'Play your favorite games including BGMI, Free Fire, Valorant, and Call of Duty.',
     color: '#9b59ff',
     icon: Gamepad2,
     floatDelay: 0.8,

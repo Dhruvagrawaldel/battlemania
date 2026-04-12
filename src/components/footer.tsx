@@ -125,7 +125,7 @@ export function Footer() {
               Games
             </h4>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {['PUBG Mobile', 'Free Fire', 'Call of Duty', 'Valorant'].map((game) => (
+              {['BGMI', 'Free Fire', 'Call of Duty', 'Valorant'].map((game) => (
                 <li key={game}>
                   <Link
                     href="#"

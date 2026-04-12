@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react'
 import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion'
 import { Calendar, Users } from 'lucide-react'
 
-const GAMES = ['All Games', 'PUBG', 'Free Fire', 'Call of Duty', 'Valorant']
+const GAMES = ['All Games', 'BGMI', 'Free Fire', 'Call of Duty', 'Valorant']
 
 const TOURNAMENTS = [
   {
@@ -23,7 +23,7 @@ const TOURNAMENTS = [
   {
     id: 2,
     name: 'BGMI – TDM I',
-    game: 'PUBG',
+    game: 'BGMI',
     image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&h=400&fit=crop',
     time: 'Today • 10:00 pm – 11:00 pm',
     prize: '₹100',
@@ -31,7 +31,7 @@ const TOURNAMENTS = [
     slots: 2,
     maxSlots: 2,
     status: 'live',
-    category: 'PUBG',
+    category: 'BGMI',
   },
   {
     id: 3,

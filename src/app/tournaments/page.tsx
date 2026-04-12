@@ -7,7 +7,7 @@ import { Trophy, Calendar, Users, Clock, Zap, Eye } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
-const GAME_FILTERS = ['All Games', 'PUBG', 'Free Fire', 'Call of Duty', 'Valorant']
+const GAME_FILTERS = ['All Games', 'BGMI', 'Free Fire', 'Call of Duty', 'Valorant']
 
 /* ── 3D Tournament Card ── */
 function TournamentCard3D({ match, index }: { match: any; index: number }) {
@@ -378,14 +378,33 @@ export default function TournamentsPage() {
         const fetchTournaments = async () => {
             setIsLoadingMatches(true)
             const supabase = createClient()
+
+            // 1. Fetch all tournaments
             const { data, error } = await supabase
                 .from('tournaments')
                 .select('*')
                 .order('start_time', { ascending: true })
 
             if (!error && data) {
-                const upcoming = data.filter((t: any) => t.status === 'upcoming' || t.status === 'draft')
-                const live = data.filter((t: any) => t.status === 'ongoing')
+                // 2. Fetch registration counts per tournament
+                const { data: regData } = await supabase
+                    .from('tournament_registrations')
+                    .select('tournament_id')
+
+                // 3. Count registrations per tournament_id
+                const regCountMap: Record<string, number> = {}
+                for (const reg of regData || []) {
+                    regCountMap[reg.tournament_id] = (regCountMap[reg.tournament_id] || 0) + 1
+                }
+
+                // 4. Merge counts into tournament objects
+                const enriched = data.map((t: any) => ({
+                    ...t,
+                    registered_teams: regCountMap[t.id] || 0,
+                }))
+
+                const upcoming = enriched.filter((t: any) => t.status === 'upcoming' || t.status === 'draft')
+                const live = enriched.filter((t: any) => t.status === 'ongoing')
                 setDbUpcomingMatches(upcoming)
                 setDbLiveMatches(live)
             }

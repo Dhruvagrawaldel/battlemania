@@ -173,21 +173,105 @@ export async function registerTeam(
         return { error: 'This team is already registered for this tournament.' }
     }
 
-    const { error } = await client.from('tournament_registrations').insert({
-        tournament_id: tournamentId,
-        team_id: resolvedTeamId,
-        leader_name: leaderName,
-        leader_uid: leaderUid,
-        player_uids: playerUids,
-        status: 'pending'
-    })
+    // ── 1. Fetch tournament entry fee ──────────────────────────────────────────
+    const { data: tournament, error: tournErr } = await supabase
+        .from('tournaments')
+        .select('entry_fee, max_teams')
+        .eq('id', tournamentId)
+        .single()
 
-    if (error) {
-        return { error: error.message }
+    if (tournErr || !tournament) {
+        return { error: 'Tournament not found.' }
+    }
+
+    const entryFee = Number(tournament.entry_fee ?? 0)
+
+    // ── 2. Check max_teams cap ─────────────────────────────────────────────────
+    const { count: regCount } = await client
+        .from('tournament_registrations')
+        .select('*', { count: 'exact', head: true })
+        .eq('tournament_id', tournamentId)
+
+    if ((regCount ?? 0) >= (tournament.max_teams ?? 25)) {
+        return { error: 'This tournament is full. No slots remaining.' }
+    }
+
+    // ── 3. Wallet balance check (only if entry fee > 0) ────────────────────────
+    if (entryFee > 0) {
+        const { data: deposits } = await supabase
+            .from('wallet_transactions')
+            .select('amount')
+            .eq('user_id', user.id)
+            .eq('type', 'deposit')
+            .eq('status', 'completed')
+
+        const { data: withdrawals } = await supabase
+            .from('wallet_transactions')
+            .select('amount')
+            .eq('user_id', user.id)
+            .eq('type', 'withdrawal')
+            .in('status', ['pending', 'processing', 'completed', 'approved'])
+
+        const totalDeposits = deposits?.reduce((s, t) => s + Number(t.amount), 0) ?? 0
+        const totalWithdrawals = withdrawals?.reduce((s, t) => s + Number(t.amount), 0) ?? 0
+        const balance = totalDeposits - totalWithdrawals
+
+        if (balance < entryFee) {
+            return { error: `Insufficient balance. Your balance: ₹${balance}, Entry fee: ₹${entryFee}. Please add funds to your wallet.` }
+        }
+
+        // ── 4. Deduct wallet (insert completed withdrawal transaction) ──────────
+        const { data: deduction, error: deductErr } = await client
+            .from('wallet_transactions')
+            .insert({
+                user_id: user.id,
+                type: 'withdrawal',
+                amount: entryFee,
+                status: 'completed',
+                notes: `Tournament entry fee for registration in tournament ${tournamentId}`
+            })
+            .select('id')
+            .single()
+
+        if (deductErr || !deduction) {
+            return { error: 'Failed to deduct entry fee. Please try again.' }
+        }
+
+        // ── 5. Insert registration — rollback deduction if it fails ────────────
+        const { error: regErr } = await client.from('tournament_registrations').insert({
+            tournament_id: tournamentId,
+            team_id: resolvedTeamId,
+            leader_name: leaderName,
+            leader_uid: leaderUid,
+            player_uids: playerUids,
+            status: 'pending'
+        })
+
+        if (regErr) {
+            // Rollback: delete the deduction we just inserted
+            await client.from('wallet_transactions').delete().eq('id', deduction.id)
+            return { error: regErr.message }
+        }
+    } else {
+        // Free tournament — just register directly
+        const { error: regErr } = await client.from('tournament_registrations').insert({
+            tournament_id: tournamentId,
+            team_id: resolvedTeamId,
+            leader_name: leaderName,
+            leader_uid: leaderUid,
+            player_uids: playerUids,
+            status: 'pending'
+        })
+
+        if (regErr) {
+            return { error: regErr.message }
+        }
     }
 
     revalidatePath(`/tournaments/${tournamentId}`)
-    return { success: true }
+    revalidatePath('/wallet')
+    revalidatePath('/', 'layout')
+    return { success: true, entryFee }
 }
 
 

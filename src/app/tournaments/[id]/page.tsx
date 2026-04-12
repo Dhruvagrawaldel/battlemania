@@ -7,10 +7,10 @@ import { DynamicPlayerInputs } from '@/components/dynamic-player-inputs'
 
 export const revalidate = 0
 
-export default async function TournamentPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ registered?: string, error?: string }> }) {
+export default async function TournamentPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ registered?: string, error?: string, fee?: string }> }) {
     const supabase = await createClient()
     const { id } = await params
-    const { registered, error: regError } = await searchParams
+    const { registered, error: regError, fee } = await searchParams
 
     const { data: tournament, error } = await supabase
         .from('tournaments')
@@ -218,7 +218,8 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                     if (result?.error) {
                                         redirect(`/tournaments/${id}?error=${encodeURIComponent(result.error)}`)
                                     }
-                                    redirect(`/tournaments/${id}?registered=1`)
+                                    const fee = (result as any)?.entryFee ?? 0
+                                    redirect(`/tournaments/${id}?registered=1&fee=${fee}`)
                                 }}>
                                     <div className="space-y-6">
 
@@ -232,9 +233,14 @@ export default async function TournamentPage({ params, searchParams }: { params:
 
                                         {/* Success Banner */}
                                         {registered === '1' && (
-                                            <div className="flex items-center gap-3 bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-4">
-                                                <svg className="w-5 h-5 text-green-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                                                <p className="text-sm font-bold text-green-400">You are successfully registered for this tournament! 🎉</p>
+                                            <div className="flex flex-col gap-1 bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <svg className="w-5 h-5 text-green-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                                                    <p className="text-sm font-black text-green-400">Team Registered Successfully! 🎉</p>
+                                                </div>
+                                                {fee && Number(fee) > 0 && (
+                                                    <p className="text-xs text-green-500 ml-8">₹{fee} has been deducted from your wallet.</p>
+                                                )}
                                             </div>
                                         )}
 
