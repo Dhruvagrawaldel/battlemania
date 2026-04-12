@@ -35,11 +35,17 @@ async function getWinnersLeaderboard() {
     // Build team win-count leaderboard
     const teamMap: Record<string, { id: string; name: string; logo_url: string | null; wins: number; losses: number; matches: number }> = {}
 
-    for (const match of matches || []) {
+    for (const match of (matches as any) || []) {
+        // Handle Supabase returning arrays for joined relations
+        const teamA = Array.isArray(match.team_a) ? match.team_a[0] : match.team_a
+        const teamB = Array.isArray(match.team_b) ? match.team_b[0] : match.team_b
+        const winnerObj = Array.isArray(match.winner) ? match.winner[0] : match.winner
+
         const winnerId = match.winner_id
-        const loserId = match.team_a?.id === winnerId ? match.team_b?.id : match.team_a?.id
-        const winnerTeam = match.winner as any
-        const loserTeam = (match.team_a as any)?.id === winnerId ? match.team_b as any : match.team_a as any
+        const loserId = teamA?.id === winnerId ? teamB?.id : teamA?.id
+        
+        const winnerTeam = winnerObj
+        const loserTeam = teamA?.id === winnerId ? teamB : teamA
 
         if (winnerTeam && winnerId) {
             if (!teamMap[winnerId]) {
@@ -239,10 +245,10 @@ export default async function LastWinnersPage() {
                         ) : (
                             <div className="divide-y divide-[#2a2a2a]">
                                 {recentWins.map((match: any) => {
-                                    const teamA = match.team_a as any
-                                    const teamB = match.team_b as any
-                                    const winner = match.winner as any
-                                    const tournament = match.tournament as any
+                                    const teamA = Array.isArray(match.team_a) ? match.team_a[0] : match.team_a
+                                    const teamB = Array.isArray(match.team_b) ? match.team_b[0] : match.team_b
+                                    const winner = Array.isArray(match.winner) ? match.winner[0] : match.winner
+                                    const tournament = Array.isArray(match.tournament) ? match.tournament[0] : match.tournament
                                     const isTeamAWinner = winner?.id === teamA?.id
 
                                     return (
