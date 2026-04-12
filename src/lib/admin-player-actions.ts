@@ -33,8 +33,12 @@ export async function getTopPlayers(
             .neq('role', 'admin')
             .order('created_at', { ascending: false })
 
-        if (profilesError || !profiles || profiles.length === 0) {
-            console.error('Error fetching players:', profilesError?.message)
+        if (profilesError) {
+            console.error('Error fetching players:', profilesError.message)
+            return []
+        }
+
+        if (!profiles || profiles.length === 0) {
             return []
         }
 

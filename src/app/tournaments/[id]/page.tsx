@@ -7,9 +7,10 @@ import { DynamicPlayerInputs } from '@/components/dynamic-player-inputs'
 
 export const revalidate = 0
 
-export default async function TournamentPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TournamentPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ registered?: string, error?: string }> }) {
     const supabase = await createClient()
     const { id } = await params
+    const { registered, error: regError } = await searchParams
 
     const { data: tournament, error } = await supabase
         .from('tournaments')
@@ -52,10 +53,37 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
     return (
         <div className="min-h-screen bg-[#0a0a0a] text-white font-sans">
 
-            {/* Hero Banner */}
-            <div className="relative bg-gradient-to-br from-[#1a0a00] via-[#0d0d0d] to-[#0a0a0a] border-b border-[#2a2a2a]">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_#ff572220,_transparent_60%)]" />
-                <div className="relative max-w-6xl mx-auto px-6 py-12">
+            {/* Hero Banner with YouTube Video Background */}
+            <div className="relative border-b border-[#2a2a2a] overflow-hidden" style={{ minHeight: '340px' }}>
+                
+                {/* YouTube Video Background */}
+                <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none" style={{ zIndex: 0 }}>
+                    <iframe
+                        src="https://www.youtube.com/embed/E3pJV16STvo?autoplay=1&mute=1&loop=1&playlist=E3pJV16STvo&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd720"
+                        title="Tournament Background"
+                        allow="autoplay; encrypted-media"
+                        className="absolute"
+                        style={{
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            width: '110vw',
+                            height: '110vh',
+                            minWidth: '100%',
+                            minHeight: '100%',
+                            border: 'none',
+                            pointerEvents: 'none',
+                        }}
+                    />
+                </div>
+
+                {/* Dark Overlay */}
+                <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.40) 0%, rgba(0,0,0,0.50) 100%)', zIndex: 1 }} />
+                {/* Orange Glow Accent */}
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_#ff572230,_transparent_60%)]" style={{ zIndex: 2 }} />
+
+                {/* Content */}
+                <div className="relative max-w-6xl mx-auto px-6 py-12" style={{ zIndex: 3 }}>
                     <div className="flex flex-col md:flex-row justify-between items-start gap-6">
                         <div>
                             <div className="flex items-center gap-3 mb-3">
@@ -73,7 +101,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                                 {tournament.description}
                             </p>
                         </div>
-                        <div className="bg-[#1a1a1a] border border-[#333] rounded-2xl p-6 min-w-[200px] text-center shadow-2xl">
+                        <div className="bg-[#1a1a1a]/80 backdrop-blur border border-[#333] rounded-2xl p-6 min-w-[200px] text-center shadow-2xl">
                             <p className="text-4xl font-black text-[#ff5722]">{spotsLeft}</p>
                             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Spots Left</p>
                             <div className="w-full bg-[#2a2a2a] rounded-full h-1.5 mt-4">
@@ -96,7 +124,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                             { label: 'Entry Fee', value: '₹100 / Player' },
                             { label: 'Total Fee', value: '₹400 / Team' },
                         ].map(stat => (
-                            <div key={stat.label} className="bg-white/5 border border-white/10 rounded-xl p-4">
+                            <div key={stat.label} className="bg-white/5 backdrop-blur border border-white/10 rounded-xl p-4">
                                 <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{stat.label}</p>
                                 <p className="text-sm font-black text-white mt-1">{stat.value}</p>
                             </div>
@@ -104,6 +132,7 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                     </div>
                 </div>
             </div>
+
 
             <div className="max-w-6xl mx-auto px-6 py-10 grid md:grid-cols-5 gap-8">
 
@@ -187,11 +216,27 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
 
                                     const result = await registerTeam(id, teamId || null, teamName || null, undefined, leaderUid, playerUids)
                                     if (result?.error) {
-                                        throw new Error(result.error)
+                                        redirect(`/tournaments/${id}?error=${encodeURIComponent(result.error)}`)
                                     }
                                     redirect(`/tournaments/${id}?registered=1`)
                                 }}>
                                     <div className="space-y-6">
+
+                                        {/* Error Banner */}
+                                        {regError && (
+                                            <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-2xl px-5 py-4">
+                                                <svg className="w-5 h-5 text-red-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                                <p className="text-sm font-bold text-red-400">{regError}</p>
+                                            </div>
+                                        )}
+
+                                        {/* Success Banner */}
+                                        {registered === '1' && (
+                                            <div className="flex items-center gap-3 bg-green-500/10 border border-green-500/30 rounded-2xl px-5 py-4">
+                                                <svg className="w-5 h-5 text-green-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                                                <p className="text-sm font-bold text-green-400">You are successfully registered for this tournament! 🎉</p>
+                                            </div>
+                                        )}
 
                                         {/* Chrome Autofill Trap */}
                                         <div style={{ display: 'none' }} aria-hidden="true">

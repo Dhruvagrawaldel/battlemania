@@ -141,6 +141,38 @@ export async function registerTeam(
     const adminSupabase = createAdminClient()
     const client = adminSupabase || supabase
 
+    // Check if user is already registered in this tournament (via any team they're in)
+    const { data: userTeams } = await supabase
+        .from('team_members')
+        .select('team_id')
+        .eq('user_id', user.id)
+
+    if (userTeams && userTeams.length > 0) {
+        const userTeamIds = userTeams.map(t => t.team_id)
+        const { data: existingReg } = await client
+            .from('tournament_registrations')
+            .select('team_id')
+            .eq('tournament_id', tournamentId)
+            .in('team_id', userTeamIds)
+            .maybeSingle()
+
+        if (existingReg) {
+            return { error: 'You are already registered for this tournament.' }
+        }
+    }
+
+    // Also check if the resolved team is already registered
+    const { data: teamReg } = await client
+        .from('tournament_registrations')
+        .select('team_id')
+        .eq('tournament_id', tournamentId)
+        .eq('team_id', resolvedTeamId!)
+        .maybeSingle()
+
+    if (teamReg) {
+        return { error: 'This team is already registered for this tournament.' }
+    }
+
     const { error } = await client.from('tournament_registrations').insert({
         tournament_id: tournamentId,
         team_id: resolvedTeamId,
