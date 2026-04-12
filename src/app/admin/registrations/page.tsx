@@ -23,7 +23,7 @@ function normalisePlayerUids(raw: unknown): string[] {
 // ─────────────────────────────────────────────
 // Server-side data fetch  (no FK constraints required)
 // Actual columns: tournament_id, team_id, leader_name, leader_uid,
-//                 player_uids, status, created_at
+//                 player_uids, status, registered_at
 // ─────────────────────────────────────────────
 
 async function fetchRegistrations(): Promise<RegistrationData[]> {
@@ -32,8 +32,8 @@ async function fetchRegistrations(): Promise<RegistrationData[]> {
   // ── Step 1: flat fetch — only columns that actually exist ──────────────
   const { data: rows, error } = await supabase
     .from('tournament_registrations')
-    .select('tournament_id, team_id, leader_name, leader_uid, player_uids, status, created_at')
-    .order('created_at', { ascending: false })
+    .select('tournament_id, team_id, leader_name, leader_uid, player_uids, status, registered_at')
+    .order('registered_at', { ascending: false })
 
   if (error) {
     console.error('[Admin] tournament_registrations fetch failed:', error.message)
@@ -91,7 +91,7 @@ async function fetchRegistrations(): Promise<RegistrationData[]> {
       leader_uid:      row.leader_uid as string | null,
       player_uids:     normalisePlayerUids(row.player_uids),
       status:          row.status as string | null,
-      created_at:      row.created_at as string,
+      registered_at:   row.registered_at as string,
       team_name:       team?.name ?? null,
       tournament_name: tournamentMap.get(row.tournament_id) ?? null,
       registered_by:   captainUsername,
