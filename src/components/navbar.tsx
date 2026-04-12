@@ -16,9 +16,26 @@ export function Navbar() {
     const pathname = usePathname()
 
     useEffect(() => {
+        const supabase = createClient()
+        
+        // Initial Check
+        const checkAuth = async () => {
+            const { data: { user } } = await supabase.auth.getUser()
+            setIsAuthenticated(!!user)
+            if (user) loadBalance()
+        }
         checkAuth()
 
-        const supabase = createClient()
+        // Real-time Auth Listener
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            setIsAuthenticated(!!session?.user)
+            if (session?.user) {
+                loadBalance()
+            } else {
+                setBalance(0)
+            }
+        })
+
         const channel = supabase
             .channel('navbar-balance')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'user_wallets' }, () => loadBalance())
@@ -28,18 +45,16 @@ export function Navbar() {
         const pollInterval = setInterval(() => loadBalance(), 5000)
 
         return () => {
+            subscription.unsubscribe()
             supabase.removeChannel(channel)
             clearInterval(pollInterval)
         }
     }, [])
 
-    const checkAuth = async () => {
+    const handleLogout = async () => {
         const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-            setIsAuthenticated(true)
-            loadBalance()
-        }
+        await supabase.auth.signOut()
+        window.location.href = '/login'
     }
 
     const loadBalance = async () => {
@@ -120,19 +135,32 @@ export function Navbar() {
                             </>
                         )}
 
-                        {/* Profile Button */}
-                        <Link
-                            href={isAuthenticated ? '/profile' : '/login'}
-                            className="flex items-center gap-2 px-5 py-2 bg-[#ff6b00] hover:bg-[#ff8c00] text-white text-sm font-bold rounded-full transition-all duration-200 shadow-lg hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]"
-                        >
-                            <User className="w-4 h-4" />
-                            Profile
-                        </Link>
-
-                        {/* User Nav for mobile/avatar */}
-                        <div className="hidden">
-                            <UserNav />
-                        </div>
+                        {/* Profile & Logout / Login Buttons */}
+                        {isAuthenticated ? (
+                            <div className="flex items-center gap-3">
+                                <Link
+                                    href="/profile"
+                                    className="flex items-center gap-2 px-5 py-2 bg-[#ff6b00] hover:bg-[#ff8c00] text-white text-sm font-bold rounded-full transition-all duration-200 shadow-lg hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]"
+                                >
+                                    <User className="w-4 h-4" />
+                                    Profile
+                                </Link>
+                                <button
+                                    onClick={handleLogout}
+                                    className="px-5 py-2 bg-transparent border border-red-500 text-red-500 hover:bg-red-500 hover:text-white text-sm font-bold rounded-full transition-all duration-200"
+                                >
+                                    Logout
+                                </button>
+                            </div>
+                        ) : (
+                            <Link
+                                href="/login"
+                                className="flex items-center gap-2 px-5 py-2 bg-[#ff6b00] hover:bg-[#ff8c00] text-white text-sm font-bold rounded-full transition-all duration-200 shadow-lg hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]"
+                            >
+                                <User className="w-4 h-4" />
+                                Login
+                            </Link>
+                        )}
                     </div>
                 </div>
             </header>

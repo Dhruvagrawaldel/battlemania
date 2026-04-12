@@ -5,17 +5,27 @@ import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from
 import Link from 'next/link'
 import { Trophy, Calendar, Users, Clock, Zap, Eye } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
 
 const GAME_FILTERS = ['All Games', 'PUBG', 'Free Fire', 'Call of Duty', 'Valorant']
 
 /* ── 3D Tournament Card ── */
 function TournamentCard3D({ match, index, onJoin }: { match: any; index: number; onJoin?: () => void }) {
+  const router = useRouter()
   const ref = useRef<HTMLDivElement>(null)
   const mx = useMotionValue(0)
   const my = useMotionValue(0)
   const rotateX = useSpring(useTransform(my, [-60, 60], [14, -14]), { stiffness: 200, damping: 24 })
   const rotateY = useSpring(useTransform(mx, [-60, 60], [-14, 14]), { stiffness: 200, damping: 24 })
   const imgScale = useTransform(my, [-60, 60], [1.06, 0.96])
+
+  const handleCardClick = () => {
+    if (match?.id) {
+      router.push(`/tournaments/${match.id}`)
+    } else {
+      console.error('Tournament ID is missing:', match)
+    }
+  }
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = ref.current?.getBoundingClientRect()
@@ -46,8 +56,9 @@ function TournamentCard3D({ match, index, onJoin }: { match: any; index: number;
           ref={ref}
           onMouseMove={onMove}
           onMouseLeave={onLeave}
+          onClick={handleCardClick}
           style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-          className="relative rounded-xl overflow-hidden cursor-default"
+          className="relative rounded-xl overflow-hidden cursor-pointer"
         >
           {/* Base */}
           <div className="absolute inset-0 bg-[#111] rounded-xl" />
@@ -113,7 +124,12 @@ function TournamentCard3D({ match, index, onJoin }: { match: any; index: number;
               </div>
               {/* CTA */}
               <motion.button
-                onClick={onJoin}
+                onClick={(e) => {
+                  if (onJoin) {
+                    e.stopPropagation()
+                    onJoin()
+                  }
+                }}
                 className="w-full py-2.5 rounded-lg text-sm font-semibold text-gray-400 transition-all duration-300 group-hover:text-white"
                 style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
                 whileHover={{ background: 'rgba(255,107,0,0.12)', borderColor: 'rgba(255,107,0,0.4)', color: '#ff6b00' }}
@@ -232,6 +248,9 @@ export default function TournamentsPage() {
     const [leaderUid, setLeaderUid] = useState('')
     const [memberUids, setMemberUids] = useState('')
     const [dbUpcomingMatches, setDbUpcomingMatches] = useState<any[]>([])
+    
+    // Stable random seed to permanently defeat Chrome autofill without React re-renders breaking focus
+    const formRandId = useMemo(() => Math.random().toString(36).substring(2, 9), [])
     const [dbLiveMatches, setDbLiveMatches] = useState<any[]>([])
     const [isLoadingMatches, setIsLoadingMatches] = useState(true)
 
@@ -475,23 +494,24 @@ export default function TournamentsPage() {
 
                 {isBgmiFormOpen && isBgmiMatch && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                        <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#1f1f1f] p-6 text-white shadow-[0_0_40px_rgba(0,0,0,0.4)]">
+                        <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-[#111]/80 backdrop-blur-xl p-8 text-white shadow-[0_0_50px_rgba(255,107,0,0.15)] ring-1 ring-white/5">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-2xl font-black">BGMI Team Registration</h2>
-                                    <p className="text-sm text-gray-400">{selectedMatch?.tournament}</p>
+                                    <h2 className="text-3xl font-black">BGMI Team Registration</h2>
+                                    <p className="mt-1 text-sm font-medium text-gray-400">{selectedMatch?.tournament}</p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={closeBgmiForm}
-                                    className="rounded-full border border-white/10 px-3 py-1 text-sm text-gray-300 hover:text-white"
+                                    className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm font-semibold text-gray-300 transition-all hover:bg-white/10 hover:text-white"
                                 >
                                     Close
                                 </button>
                             </div>
 
                             <form
-                                className="mt-6 space-y-5"
+                                className="mt-8 space-y-6"
+                                autoComplete="off"
                                 onSubmit={async (event) => {
                                     event.preventDefault()
                                     setBgmiValidationError(null)
@@ -558,6 +578,15 @@ export default function TournamentsPage() {
 
                                     setIsBgmiSubmitting(true)
                                     const supabase = createClient()
+                                    
+                                    // Hard auth validation
+                                    const { data: { user }, error: authError } = await supabase.auth.getUser()
+                                    if (!user || authError) {
+                                        setBgmiValidationError('You must be securely logged in to register.')
+                                        setIsBgmiSubmitting(false)
+                                        return
+                                    }
+
                                     const { error } = await supabase.rpc('register_bgmi_team', {
                                         p_tournament_id: bgmiTournamentId,
                                         p_team_name: trimmedTeamName,
@@ -575,8 +604,9 @@ export default function TournamentsPage() {
                                     const { data: updatedWallet } = await supabase
                                         .from('user_wallets')
                                         .select('balance')
-                                        .eq('user_id', (await supabase.auth.getUser()).data.user?.id ?? '')
+                                        .eq('user_id', user.id)
                                         .maybeSingle()
+                                    
                                     if (updatedWallet) {
                                         setWalletBalance(Number(updatedWallet.balance))
                                     }
@@ -620,17 +650,31 @@ export default function TournamentsPage() {
                                     </div>
                                 )}
 
-                                <div className="grid gap-4 md:grid-cols-2">
+                                {/* Chrome Autofill Trap */}
+                                <div style={{ display: 'none' }} aria-hidden="true">
+                                    <input type="text" name="prevent_autofill_email" id="prevent_autofill_email" />
+                                    <input type="password" name="prevent_autofill_pwd" id="prevent_autofill_pwd" />
+                                </div>
+
+                                <div className="grid gap-5 md:grid-cols-2">
                                     <div className="space-y-2">
                                         <label className="text-sm font-semibold text-gray-200">Team Name *</label>
                                         <input
                                             required
                                             type="text"
-                                            name="teamName"
+                                            name={`team_${formRandId}`}
+                                            autoComplete="new-password"
+                                            autoCorrect="off"
+                                            autoCapitalize="off"
+                                            data-lpignore="true"
+                                            spellCheck="false"
                                             placeholder="Enter team name"
                                             value={teamName}
-                                            onChange={(event) => setTeamName(event.target.value)}
-                                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#ff5722]"
+                                            onChange={(event) => {
+                                                console.log("[DEBUG] Team Name changing to:", event.target.value);
+                                                setTeamName(event.target.value);
+                                            }}
+                                            className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition-all duration-300 focus:border-[#ff6b00] focus:bg-white/5 focus:ring-1 focus:ring-[#ff6b00]"
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -638,11 +682,16 @@ export default function TournamentsPage() {
                                         <input
                                             required
                                             type="text"
-                                            name="leaderId"
+                                            name={`leader_${formRandId}`}
+                                            autoComplete="new-password"
+                                            autoCorrect="off"
+                                            autoCapitalize="off"
+                                            data-lpignore="true"
+                                            spellCheck="false"
                                             placeholder="Leader BGMI ID"
                                             value={leaderUid}
                                             onChange={(event) => setLeaderUid(event.target.value)}
-                                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#ff5722]"
+                                            className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition-all duration-300 focus:border-[#ff6b00] focus:bg-white/5 focus:ring-1 focus:ring-[#ff6b00]"
                                         />
                                     </div>
                                 </div>
@@ -651,28 +700,33 @@ export default function TournamentsPage() {
                                     <label className="text-sm font-semibold text-gray-200">Team Member In-Game IDs *</label>
                                     <textarea
                                         required
-                                        name="memberIds"
+                                        name={`members_${formRandId}`}
+                                        autoComplete="new-password"
+                                        autoCorrect="off"
+                                        autoCapitalize="off"
+                                        data-lpignore="true"
+                                        spellCheck="false"
                                         rows={4}
                                         placeholder="Enter all team member BGMI IDs (one per line)"
                                         value={memberUids}
                                         onChange={(event) => setMemberUids(event.target.value)}
-                                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#ff5722]"
+                                        className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition-all duration-300 focus:border-[#ff6b00] focus:bg-white/5 focus:ring-1 focus:ring-[#ff6b00]"
                                     />
-                                    <p className="text-xs text-gray-500">Include all members except the team leader.</p>
+                                    <p className="text-xs font-medium text-gray-500">Include all members except the team leader.</p>
                                 </div>
 
-                                <div className="flex items-center justify-end gap-3">
+                                <div className="flex items-center justify-end gap-4 pt-2">
                                     <button
                                         type="button"
                                         onClick={closeBgmiForm}
-                                        className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 hover:text-white"
+                                        className="rounded-xl border border-white/10 bg-white/5 px-6 py-2.5 text-sm font-semibold text-gray-300 transition-all duration-300 hover:bg-white/10 hover:text-white"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={!hasSufficientBalance || Boolean(bgmiLoadError) || isBgmiSubmitting}
-                                        className="rounded-lg bg-gradient-to-r from-[#ff5722] to-[#ff6b3d] px-5 py-2 text-sm font-bold text-white"
+                                        className="rounded-xl bg-gradient-to-r from-[#ff6b00] to-[#fbbf24] px-6 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(255,107,0,0.3)] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(255,107,0,0.5)] disabled:opacity-50 disabled:hover:scale-100"
                                     >
                                         {isBgmiSubmitting ? 'Submitting...' : 'Submit Registration'}
                                     </button>

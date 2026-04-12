@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { registerTeam } from '@/lib/actions'
 import { getWalletBalance } from '@/lib/wallet-actions'
 import Link from 'next/link'
+import { DynamicPlayerInputs } from '@/components/dynamic-player-inputs'
 
 export const revalidate = 0
 
@@ -121,38 +122,60 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                         </div>
                     )}
 
-                    {/* Logged in — show BGMI Team Registration form */}
+                    {/* Logged in — show Registration form */}
                     {tournament.status === 'upcoming' && user && (
-                        <div className="bg-[#1c1c1c] border border-[#333] rounded-2xl overflow-hidden shadow-2xl">
-                            <div className="p-6 md:p-8">
+                        <div className="relative rounded-3xl border border-white/10 bg-[#111]/80 backdrop-blur-xl shadow-[0_0_50px_rgba(255,107,0,0.05)] overflow-hidden ring-1 ring-white/5">
+                            {/* Accent Glow */}
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-[#ff5b22] opacity-[0.05] blur-[80px] pointer-events-none" />
+                            
+                            <div className="p-6 md:p-8 relative z-10">
                                 {/* Header */}
-                                <div className="flex justify-between items-start mb-6">
+                                <div className="flex justify-between items-start mb-8">
                                     <div>
-                                        <h2 className="text-2xl font-bold text-white tracking-tight">BGMI Team Registration</h2>
-                                        <p className="text-sm text-[#aaa] mt-0.5 font-medium">{tournament.game || 'BGMI'}</p>
+                                        <h2 className="text-3xl font-black text-white tracking-tight">Team Registration</h2>
+                                        <p className="text-sm text-[#888] font-medium flex items-center gap-2 mt-1">
+                                            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                                            {tournament.game || 'BGMI'} Official Tournament
+                                        </p>
                                     </div>
-                                    <Link href="/tournaments" className="px-4 py-1.5 rounded-lg border border-[#444] text-sm font-semibold text-white hover:bg-white/5 transition-colors">
-                                        Close
+                                    <Link href="/tournaments" className="px-4 py-2 rounded-xl border border-white/10 bg-white/5 text-sm font-bold text-gray-300 hover:bg-white/10 hover:text-white transition-all">
+                                        Cancel
                                     </Link>
                                 </div>
 
-                                {/* Entry Fee / Wallet Balance summary */}
-                                <div className="bg-[#111] border border-[#333] rounded-xl p-5 mb-6 space-y-3">
-                                    <div className="flex justify-between items-center text-[15px]">
-                                        <span className="text-[#aaa] font-medium">Entry Fee</span>
-                                        <span className="text-white font-bold tracking-wide">₹{tournament.entry_fee || 200}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-[15px]">
-                                        <span className="text-[#aaa] font-medium">Wallet Balance</span>
-                                        <span className={`font-bold tracking-wide ${walletBalance < (tournament.entry_fee || 200) ? 'text-[#ff5252]' : 'text-white'}`}>
-                                            ₹{walletBalance}
-                                        </span>
-                                    </div>
-                                    {walletBalance < (tournament.entry_fee || 200) && (
-                                        <div className="text-xs text-[#ff5252] pt-2 border-t border-[#333]">
-                                            Insufficient balance. <Link href="/wallet" className="underline hover:text-white transition-colors">Add funds here</Link>
+                                {/* Trust & Finance Summary */}
+                                <div className="grid md:grid-cols-2 gap-4 mb-8">
+                                    <div className="bg-black/50 border border-white/5 rounded-2xl p-5 shadow-inner">
+                                        <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Entry Fee</p>
+                                        <div className="flex items-end gap-2">
+                                            <span className="text-2xl font-black text-white">₹{tournament.entry_fee || 200}</span>
+                                            <span className="text-xs text-gray-400 mb-1 font-medium">/ team</span>
                                         </div>
-                                    )}
+                                    </div>
+                                    
+                                    <div className={`border rounded-2xl p-5 relative overflow-hidden ${walletBalance < (tournament.entry_fee || 200) ? 'bg-red-500/5 border-red-500/20' : 'bg-green-500/5 border-green-500/20'}`}>
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                                    Wallet Balance
+                                                    <span className="bg-green-500/20 text-green-400 text-[10px] px-1.5 py-0.5 rounded-[4px]">VERIFIED</span>
+                                                </p>
+                                                <span className={`text-2xl font-black tracking-wide ${walletBalance < (tournament.entry_fee || 200) ? 'text-red-400' : 'text-green-400'}`}>
+                                                    ₹{walletBalance}
+                                                </span>
+                                            </div>
+                                            <div className="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center">
+                                                <svg className={`w-5 h-5 ${walletBalance < (tournament.entry_fee || 200) ? 'text-red-400' : 'text-green-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                                            </div>
+                                        </div>
+                                        
+                                        {walletBalance < (tournament.entry_fee || 200) && (
+                                            <div className="mt-3 text-xs text-red-400 font-medium flex items-center gap-1.5 border-t border-red-500/20 pt-3">
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                                Insufficient balance. <Link href="/wallet" className="underline hover:text-white transition-colors ml-1">Add funds here</Link>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <form action={async (formData) => {
@@ -170,16 +193,21 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                                 }}>
                                     <div className="space-y-6">
 
-                                        {/* Team Name + Leader ID row */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                        {/* Chrome Autofill Trap */}
+                                        <div style={{ display: 'none' }} aria-hidden="true">
+                                            <input type="text" name="prevent_autofill_email" id="prevent_autofill_email" />
+                                            <input type="password" name="prevent_autofill_pwd" id="prevent_autofill_pwd" />
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             {/* Team Name */}
                                             <div className="space-y-2">
-                                                <label className="text-[13px] font-bold text-white tracking-wide">Team Name *</label>
+                                                <label className="text-[13px] font-bold text-gray-300 tracking-wide">Team Name *</label>
                                                 {userTeams.length > 0 ? (
                                                     <>
                                                         <select
                                                             name="team_id"
-                                                            className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors appearance-none"
+                                                            className="w-full h-12 rounded-xl border border-white/10 bg-black/40 px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] focus:bg-white/5 transition-all duration-300 appearance-none"
                                                         >
                                                             {userTeams.map(team => (
                                                                 <option key={team.id} value={team.id}>{team.name}</option>
@@ -193,8 +221,11 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
                                                             type="text"
                                                             name="team_name"
                                                             required
+                                                            autoComplete="new-password"
+                                                            data-lpignore="true"
+                                                            spellCheck="false"
                                                             placeholder="Enter team name"
-                                                            className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555]"
+                                                            className="w-full h-12 rounded-xl border border-white/10 bg-black/40 px-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] focus:bg-white/5 transition-all duration-300 placeholder:text-[#555]"
                                                         />
                                                         <input type="hidden" name="team_id" value="" />
                                                     </>
@@ -203,41 +234,35 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
 
                                             {/* Team Leader In-Game ID */}
                                             <div className="space-y-2">
-                                                <label className="text-[13px] font-bold text-white tracking-wide">Team Leader In-Game ID *</label>
+                                                <label className="text-[13px] font-bold text-gray-300 tracking-wide">Team Leader In-Game ID *</label>
                                                 <input
                                                     type="text"
                                                     name="leader_uid"
                                                     required
+                                                    autoComplete="new-password"
+                                                    data-lpignore="true"
+                                                    spellCheck="false"
                                                     placeholder="Leader BGMI ID"
-                                                    className="w-full h-11 rounded-lg border border-[#444] bg-[#111] px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555] placeholder:font-sans"
+                                                    className="w-full h-12 rounded-xl border border-white/10 bg-black/40 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] focus:bg-white/5 transition-all duration-300 placeholder:text-[#555] placeholder:font-sans"
                                                 />
                                             </div>
                                         </div>
 
                                         {/* Team Member In-Game IDs */}
                                         <div className="space-y-2">
-                                            <label className="text-[13px] font-bold text-white tracking-wide">Team Member In-Game IDs *</label>
-                                            <textarea
-                                                name="player_uids"
-                                                required
-                                                rows={5}
-                                                placeholder="Enter all team member BGMI IDs (one per line)"
-                                                className="w-full rounded-lg border border-[#444] bg-[#111] p-4 text-white text-sm focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] transition-colors placeholder:text-[#555] resize-y font-mono placeholder:font-sans"
-                                            ></textarea>
-                                            <p className="text-[#666] text-[12px] font-medium">Include all members except the team leader.</p>
+                                            <label className="text-[13px] font-bold text-gray-300 tracking-wide">Team Member In-Game IDs *</label>
+                                            <DynamicPlayerInputs maxPlayers={3} minPlayers={1} />
                                         </div>
 
                                         {/* Actions */}
-                                        <div className="flex justify-end gap-3 pt-4 border-t border-[#2a2a2a]">
-                                            <Link href="/tournaments" className="px-6 py-3 rounded-xl border border-[#444] bg-transparent text-white text-sm font-bold hover:bg-white/5 transition-colors">
-                                                Cancel
-                                            </Link>
+                                        <div className="flex justify-end pt-6 border-t border-white/5 mt-8">
                                             <button
                                                 type="submit"
                                                 disabled={walletBalance < (tournament.entry_fee || 200)}
-                                                className="px-7 py-3 rounded-xl bg-[#ff5b22] text-white text-sm font-bold hover:bg-[#e04f1d] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#ff5b22] to-[#fbbf24] text-white text-sm font-black tracking-wide shadow-[0_0_20px_rgba(255,91,34,0.3)] hover:shadow-[0_0_40px_rgba(255,91,34,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none flex items-center gap-2"
                                             >
                                                 Submit Registration
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" /></svg>
                                             </button>
                                         </div>
                                     </div>
@@ -256,30 +281,40 @@ export default async function TournamentPage({ params }: { params: Promise<{ id:
 
                 {/* Teams List (Sidebar area) */}
                 <div className="md:col-span-2">
-                    <div className="bg-[#131313] border border-[#222] rounded-3xl overflow-hidden shadow-xl sticky top-6">
-                        <div className="p-5 border-b border-[#222] flex items-center justify-between">
-                            <h2 className="text-md font-bold text-white tracking-wide">Registered Teams</h2>
-                            <span className="text-xs font-bold text-[#ff5b22] bg-[#ff5b22]/10 border border-[#ff5b22]/20 rounded-full px-3 py-1">
-                                {registrations?.length || 0}
+                    <div className="bg-[#111]/80 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(0,0,0,0.5)] sticky top-6 ring-1 ring-white/5">
+                        <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
+                            <h2 className="text-lg font-black text-white tracking-tight flex items-center gap-2">
+                                <svg className="w-5 h-5 text-[#ff5b22]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                                Registered Teams
+                            </h2>
+                            <span className="text-xs font-black text-[#ff5b22] bg-[#ff5b22]/10 border border-[#ff5b22]/20 rounded-lg px-3 py-1.5 shadow-[0_0_10px_rgba(255,91,34,0.2)]">
+                                {registrations?.length || 0} / {tournament.max_teams}
                             </span>
                         </div>
-                        <ul className="divide-y divide-[#222] max-h-[500px] overflow-y-auto">
+                        <ul className="divide-y divide-white/5 max-h-[500px] overflow-y-auto custom-scrollbar">
                             {registrations?.map((reg: any, idx: number) => (
-                                <li key={reg.team_id} className="flex items-center gap-4 p-4 hover:bg-white/5 transition-colors">
-                                    <span className="text-xs font-black text-[#555] w-5 text-right">{idx + 1}</span>
-                                    <div className="w-10 h-10 rounded-xl bg-[#222] flex items-center justify-center text-xs font-black text-white flex-shrink-0 shadow-lg overflow-hidden">
+                                <li key={reg.team_id} className="flex items-center gap-4 p-5 hover:bg-white/5 transition-all duration-300 group">
+                                    <span className="text-xs font-black text-gray-600 w-5 text-right group-hover:text-[#ff5b22] transition-colors">{idx + 1}</span>
+                                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#222] to-[#111] border border-white/5 flex items-center justify-center text-xs font-black text-white flex-shrink-0 shadow-lg overflow-hidden group-hover:border-[#ff5b22]/30 transition-all">
                                         {reg.teams?.logo_url
                                             ? <img src={reg.teams.logo_url} className="w-full h-full object-cover" alt="" />
                                             : reg.teams?.name?.substring(0, 2).toUpperCase()
                                         }
                                     </div>
-                                    <span className="font-bold text-sm text-[#eee]">{reg.teams?.name}</span>
+                                    <span className="font-bold text-sm text-gray-200 group-hover:text-white transition-colors">{reg.teams?.name}</span>
                                 </li>
                             ))}
                             {(!registrations || registrations.length === 0) && (
-                                <li className="p-8 text-center">
-                                    <p className="text-[#888] text-sm font-medium">No teams registered yet.</p>
-                                </li>
+                                <div className="p-12 text-center flex flex-col items-center justify-center min-h-[300px]">
+                                    <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mb-4 border border-white/10 shadow-[0_0_20px_rgba(255,255,255,0.05)] mx-auto">
+                                        <svg className="w-8 h-8 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                                    </div>
+                                    <h3 className="text-lg font-bold text-white mb-1">No Teams Yet</h3>
+                                    <p className="text-[#888] text-sm font-medium mb-6">Be the first to secure your slot!</p>
+                                    <div className="inline-block px-4 py-1.5 rounded-full bg-[#ff5b22]/10 border border-[#ff5b22]/20 text-[#ff5b22] text-xs font-black uppercase tracking-widest animate-pulse mx-auto">
+                                        Slots Open
+                                    </div>
+                                </div>
                             )}
                         </ul>
                     </div>
