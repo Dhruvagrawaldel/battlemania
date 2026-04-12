@@ -12,7 +12,7 @@ export interface RegistrationData {
   leader_uid: string | null
   player_uids: string[]     // normalised from player_uids column
   status: string | null
-  created_at: string
+  registered_at: string
   // enriched via separate queries
   team_name: string | null
   tournament_name: string | null
@@ -28,7 +28,7 @@ export function RegistrationCard({ reg }: { reg: RegistrationData }) {
   const visibleUids = expanded ? playerUids : playerUids.slice(0, MEMBERS_PREVIEW)
   const hiddenCount = playerUids.length - MEMBERS_PREVIEW
 
-  const formattedDate = new Date(reg.created_at).toLocaleDateString('en-IN', {
+  const formattedDate = new Date(reg.registered_at).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
