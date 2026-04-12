@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { generateBracket } from '@/lib/bracket-generator'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -137,7 +138,10 @@ export async function registerTeam(
         }
     }
 
-    const { error } = await supabase.from('tournament_registrations').insert({
+    const adminSupabase = createAdminClient()
+    const client = adminSupabase || supabase
+
+    const { error } = await client.from('tournament_registrations').insert({
         tournament_id: tournamentId,
         team_id: resolvedTeamId,
         leader_name: leaderName,

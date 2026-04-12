@@ -18,6 +18,7 @@ import {
     Trophy
 } from 'lucide-react'
 import { UserWithStats, updateUserProfile, deleteUser } from '@/lib/admin-user-actions'
+import { createClient } from '@/lib/supabase/client'
 
 interface UserManagementProps {
     initialUsers: UserWithStats[]
@@ -30,6 +31,10 @@ export function UserManagement({ initialUsers }: UserManagementProps) {
     const [isDeleting, setIsDeleting] = useState<string | null>(null)
     const [filterRole, setFilterRole] = useState<string>('all')
     const [isMounted, setIsMounted] = useState(false)
+    const [userTournaments, setUserTournaments] = useState<{ id: string, title: string, game: string }[]>([])
+    const [isLoadingTournaments, setIsLoadingTournaments] = useState(false)
+
+    const supabase = createClient()
 
     useEffect(() => {
         setIsMounted(true)
@@ -41,6 +46,47 @@ export function UserManagement({ initialUsers }: UserManagementProps) {
         const matchesRole = filterRole === 'all' || user.role === filterRole
         return matchesSearch && matchesRole
     })
+
+    const handleEditClick = async (user: UserWithStats) => {
+        setEditingUser(user)
+        setUserTournaments([])
+        setIsLoadingTournaments(true)
+        
+        try {
+            const { data: teamMemberships } = await supabase
+                .from('team_members')
+                .select('team_id')
+                .eq('user_id', user.id)
+                
+            if (teamMemberships && teamMemberships.length > 0) {
+                const teamIds = teamMemberships.map(tm => tm.team_id)
+                
+                const { data: registrations } = await supabase
+                    .from('tournament_registrations')
+                    .select(`
+                        id,
+                        tournaments ( id, title, game )
+                    `)
+                    .in('team_id', teamIds)
+                    
+                if (registrations) {
+                    const uniqueTournaments = registrations.map(r => r.tournaments as any)
+                    const deduped: any[] = []
+                    const seen = new Set()
+                    for (const t of uniqueTournaments) {
+                        if (t && !seen.has(t.id)) {
+                            seen.add(t.id)
+                            deduped.push(t)
+                        }
+                    }
+                    setUserTournaments(deduped)
+                }
+            }
+        } catch (err) {
+            console.error(err)
+        }
+        setIsLoadingTournaments(false)
+    }
 
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -199,7 +245,7 @@ export function UserManagement({ initialUsers }: UserManagementProps) {
                                     <td className="py-4 px-6 text-right">
                                         <div className="flex items-center justify-end gap-2">
                                             <button 
-                                                onClick={() => setEditingUser(user)}
+                                                onClick={() => handleEditClick(user)}
                                                 className="p-2 hover:bg-[#2a2a2a] rounded-lg text-gray-400 hover:text-white transition-colors"
                                             >
                                                 <Edit2 className="w-4 h-4" />
@@ -285,6 +331,26 @@ export function UserManagement({ initialUsers }: UserManagementProps) {
                                     />
                                 </div>
                                 <p className="text-[10px] text-gray-500 ml-1 italic">Manually adjusting balance will bypass normal transaction flows.</p>
+                            </div>
+
+                            <div className="space-y-2 mt-4 border-t border-[#2a2a2a] pt-4">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Joined Tournaments</label>
+                                <div className="bg-[#0d0d0d] border border-[#2a2a2a] rounded-xl p-4 max-h-40 overflow-y-auto w-full">
+                                    {isLoadingTournaments ? (
+                                        <p className="text-gray-500 text-sm italic py-2 text-center">Loading tournaments...</p>
+                                    ) : userTournaments.length > 0 ? (
+                                        <ul className="space-y-2 text-sm text-white">
+                                            {userTournaments.map(t => (
+                                                <li key={t.id} className="flex justify-between items-center bg-[#1a1a1a] px-3 py-2 rounded-lg border border-[#333]">
+                                                    <span className="font-bold truncate" title={t.title}>{t.title}</span>
+                                                    <span className="text-[10px] text-[#ff5722] bg-[#ff5722]/10 border border-[#ff5722]/20 px-2 py-0.5 rounded uppercase font-black tracking-wider whitespace-nowrap ml-2">{t.game}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-gray-500 text-sm italic py-2 text-center">This user hasn't joined any tournaments yet.</p>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="flex gap-3 pt-4">

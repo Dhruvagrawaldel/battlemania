@@ -73,7 +73,7 @@ export default function WalletPage() {
     const handleDeposit = async (e: React.FormEvent) => {
         e.preventDefault()
         const depAmount = parseFloat(amount)
-        if (depAmount < 100) return setMessage({ type: 'error', text: 'Minimum deposit ₹100' })
+        if (depAmount < 10) return setMessage({ type: 'error', text: 'Minimum deposit ₹10' })
 
         setIsSubmitting(true)
         const res = await createDepositRequest(depAmount, proofUrl, txnRef)
@@ -93,7 +93,7 @@ export default function WalletPage() {
     const handleWithdraw = async (e: React.FormEvent) => {
         e.preventDefault()
         const withAmount = parseFloat(amount)
-        if (withAmount < 100) return setMessage({ type: 'error', text: 'Minimum withdrawal ₹100' })
+        if (withAmount < 10) return setMessage({ type: 'error', text: 'Minimum withdrawal ₹10' })
         if (withAmount > balance) return setMessage({ type: 'error', text: 'Insufficient balance' })
 
         setIsSubmitting(true)
@@ -123,7 +123,7 @@ export default function WalletPage() {
     })
 
     const copyUpi = () => {
-        navigator.clipboard.writeText('battlemania@paytm')
+        navigator.clipboard.writeText('kartiksinghal844-1@okicici')
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
     }
@@ -205,23 +205,46 @@ export default function WalletPage() {
                                             type="number"
                                             value={amount}
                                             onChange={(e) => setAmount(e.target.value)}
-                                            placeholder="Min ₹100"
-                                            className="w-full bg-[#0d0d0d] border border-[#333] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5722] transition-colors font-bold text-lg"
+                                            placeholder="Min ₹10"
+                                            className="w-full bg-[#0d0d0d] border border-[#333] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#ff5722] transition-colors font-bold text-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                             required
                                         />
                                     </div>
 
                                     {activeTab === 'add' ? (
                                         <>
-                                            <div className="bg-[#0d0d0d] p-4 rounded-xl border border-[#333] space-y-3">
+                                            <div className="bg-[#0d0d0d] p-4 rounded-xl border border-[#333] space-y-4">
                                                 <p className="text-xs text-gray-400 leading-relaxed font-medium">
-                                                    Transfer the amount to our official UPI ID and upload the screenshot.
+                                                    Scan the QR code or transfer the amount to our official UPI ID and upload the screenshot below.
                                                 </p>
+
+                                                {/* QR Code Container */}
+                                                <div className="flex justify-center bg-white p-4 rounded-xl w-48 h-48 mx-auto relative overflow-hidden">
+                                                    <img 
+                                                        src="/images/qrimage.png" 
+                                                        alt="Payment QR Code" 
+                                                        className="w-full h-full object-contain" 
+                                                    />
+                                                </div>
+
                                                 <div className="flex items-center gap-2 bg-[#1a1a1a] p-3 rounded-lg border border-[#333]">
-                                                    <code className="flex-1 text-[#ff5722] font-black">battlemania@paytm</code>
-                                                    <button type="button" onClick={copyUpi} className="p-2 hover:bg-[#2a2a2a] rounded-lg transition-colors">
+                                                    <code className="flex-1 text-[#ff5722] font-black text-sm break-all">kartiksinghal844-1@okicici</code>
+                                                    <button type="button" onClick={copyUpi} className="p-2 hover:bg-[#2a2a2a] rounded-lg transition-colors shrink-0">
                                                         {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4 text-gray-400" />}
                                                     </button>
+                                                </div>
+
+                                                {/* How to Pay Instructions */}
+                                                <div className="bg-[#1a1500] p-4 rounded-xl border border-yellow-600/30">
+                                                    <h4 className="flex items-center gap-2 font-bold text-yellow-500 mb-3 text-sm">
+                                                        <span>📱</span> How to pay:
+                                                    </h4>
+                                                    <ul className="text-gray-300 text-sm space-y-2 font-medium">
+                                                        <li>1. Open GPay / PhonePe / Paytm</li>
+                                                        <li>2. Scan this QR code or pay to UPI ID above</li>
+                                                        <li>3. Pay exactly <span className="font-bold text-white">₹{amount || '10'}</span></li>
+                                                        <li>4. Note your <span className="font-bold text-yellow-500">UPI Reference ID</span></li>
+                                                    </ul>
                                                 </div>
                                             </div>
 
@@ -286,7 +309,7 @@ export default function WalletPage() {
                             <ul className="space-y-3 text-xs text-gray-400 font-medium leading-relaxed">
                                 <li className="flex gap-2"><div className="w-1 h-1 rounded-full bg-[#ff5722] mt-1.5 shrink-0" /> Deposits are usually verified within 30 minutes.</li>
                                 <li className="flex gap-2"><div className="w-1 h-1 rounded-full bg-[#ff5722] mt-1.5 shrink-0" /> Withdrawals are processed twice daily (10AM & 6PM).</li>
-                                <li className="flex gap-2"><div className="w-1 h-1 rounded-full bg-[#ff5722] mt-1.5 shrink-0" /> Minimum amount for any transaction is ₹100.</li>
+                                <li className="flex gap-2"><div className="w-1 h-1 rounded-full bg-[#ff5722] mt-1.5 shrink-0" /> Minimum amount for any transaction is ₹10.</li>
                             </ul>
                         </div>
                     </div>

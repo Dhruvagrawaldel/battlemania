@@ -128,6 +128,43 @@ export async function updateUserProfile(userId: string, data: { username?: strin
 
         // Update wallet balance if provided
         if (typeof data.wallet_balance === 'number') {
+            // Calculate current actual balance from transactions
+            const { data: deposits } = await client
+                .from('wallet_transactions')
+                .select('amount')
+                .eq('user_id', userId)
+                .eq('type', 'deposit')
+                .eq('status', 'completed')
+
+            const { data: withdrawals } = await client
+                .from('wallet_transactions')
+                .select('amount')
+                .eq('user_id', userId)
+                .eq('type', 'withdrawal')
+                .in('status', ['pending', 'processing', 'completed', 'approved'])
+
+            const totalDeposits = deposits?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
+            const totalWithdrawals = withdrawals?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
+            const currentBalance = totalDeposits - totalWithdrawals
+
+            const diff = data.wallet_balance - currentBalance
+
+            // If there's a difference, create an adjustment transaction
+            if (diff !== 0) {
+                const { error: txnError } = await client
+                    .from('wallet_transactions')
+                    .insert({
+                        user_id: userId,
+                        type: diff > 0 ? 'deposit' : 'withdrawal',
+                        amount: Math.abs(diff),
+                        status: 'completed',
+                        notes: 'Admin manual balance adjustment'
+                    })
+                
+                if (txnError) throw txnError
+            }
+
+            // Also keep the legacy table updated
             const { error: walletError } = await client
                 .from('user_wallets')
                 .upsert({
@@ -159,14 +196,34 @@ export async function deleteUser(userId: string) {
     }
 
     try {
+        // 1. Manually cascade delete dependent records to prevent Foreign Key constraint errors 
+        // as Supabase tables might not have ON DELETE CASCADE set up.
+        
+        // Delete wallet transactions & wallet
+        await adminSupabase.from('wallet_transactions').delete().eq('user_id', userId)
+        await adminSupabase.from('user_wallets').delete().eq('user_id', userId)
+
+        // Delete team memberships
+        await adminSupabase.from('team_members').delete().eq('user_id', userId)
+        
+        // Delete teams where they are the captain
+        await adminSupabase.from('teams').delete().eq('captain_id', userId)
+
+        // Delete profile explicitly
+        await adminSupabase.from('profiles').delete().eq('id', userId)
+
+        // 2. Finally, delete the auth user
         const { error } = await adminSupabase.auth.admin.deleteUser(userId)
         
-        if (error) throw error
+        // If the user is already deleted from auth.users, that's fine. Ignore "User not found" error.
+        if (error && error.message !== 'User not found') {
+            throw error
+        }
 
         revalidatePath('/admin/users')
         return { success: true }
     } catch (error: any) {
         console.error('Error deleting user:', error)
-        return { success: false, error: error.message }
+        return { success: false, error: error.message || 'Database error deleting user' }
     }
 }

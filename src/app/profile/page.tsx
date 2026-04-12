@@ -35,6 +35,9 @@ export default function ProfileDashboard() {
     const [transactions, setTransactions] = useState<Transaction[]>([])
     const [registrations, setRegistrations] = useState<any[]>([])
     const [loading, setLoading] = useState(true)
+    const [isEditing, setIsEditing] = useState(false)
+    const [editUsername, setEditUsername] = useState('')
+    const [isSaving, setIsSaving] = useState(false)
 
     const supabase = createClient()
 
@@ -55,6 +58,7 @@ export default function ProfileDashboard() {
                 .eq('id', user.id)
                 .single()
             setProfile(profileData)
+            setEditUsername(profileData?.username || '')
 
             // Fetch wallet
             const balRes = await getWalletBalance()
@@ -90,6 +94,22 @@ export default function ProfileDashboard() {
 
         loadData()
     }, [])
+
+    const handleSaveProfile = async () => {
+        setIsSaving(true)
+        const { error } = await supabase
+            .from('profiles')
+            .update({ username: editUsername })
+            .eq('id', user.id)
+
+        if (!error) {
+            setProfile({ ...profile, username: editUsername })
+            setIsEditing(false)
+        } else {
+            alert('Error updating profile: ' + error.message)
+        }
+        setIsSaving(false)
+    }
 
     const tabs = [
         { id: 'dashboard', label: 'DASHBOARD', icon: LayoutDashboard },
@@ -432,9 +452,18 @@ export default function ProfileDashboard() {
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                 <div className="space-y-2">
                                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Username</label>
-                                                    <div className="bg-[#0d0d0d] border border-[#2a2a2a] p-4 rounded-2xl text-white font-bold">
-                                                        {profile?.username || '—'}
-                                                    </div>
+                                                    {isEditing ? (
+                                                        <input 
+                                                            type="text"
+                                                            value={editUsername}
+                                                            onChange={(e) => setEditUsername(e.target.value)}
+                                                            className="w-full bg-[#0d0d0d] border border-[#ff5722] p-4 rounded-2xl text-white font-bold outline-none ring-2 ring-[#ff5722]/20 transition-all"
+                                                        />
+                                                    ) : (
+                                                        <div className="bg-[#0d0d0d] border border-[#2a2a2a] p-4 rounded-2xl text-white font-bold">
+                                                            {profile?.username || '—'}
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <div className="space-y-2">
                                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Email Address</label>
@@ -456,10 +485,31 @@ export default function ProfileDashboard() {
                                                 </div>
                                             </div>
 
-                                            <div className="mt-8 flex justify-end">
-                                                <button className="px-8 py-3 bg-[#ff5722] hover:bg-[#ff6b3d] text-white rounded-2xl font-black uppercase italic tracking-widest transition-all shadow-lg shadow-[#ff5722]/20">
-                                                    Edit Profile
-                                                </button>
+                                            <div className="mt-8 flex justify-end gap-4">
+                                                {isEditing ? (
+                                                    <>
+                                                        <button 
+                                                            onClick={() => setIsEditing(false)}
+                                                            className="px-8 py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl font-black uppercase italic tracking-widest transition-all border border-white/10"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                        <button 
+                                                            onClick={handleSaveProfile}
+                                                            disabled={isSaving}
+                                                            className="px-8 py-3 bg-[#ff5722] hover:bg-[#ff6b3d] text-white rounded-2xl font-black uppercase italic tracking-widest transition-all shadow-lg shadow-[#ff5722]/20 disabled:opacity-50"
+                                                        >
+                                                            {isSaving ? 'Saving...' : 'Save Profile'}
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <button 
+                                                        onClick={() => setIsEditing(true)}
+                                                        className="px-8 py-3 bg-[#ff5722] hover:bg-[#ff6b3d] text-white rounded-2xl font-black uppercase italic tracking-widest transition-all shadow-lg shadow-[#ff5722]/20"
+                                                    >
+                                                        Edit Profile
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

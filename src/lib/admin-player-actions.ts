@@ -14,6 +14,7 @@ export interface TopPlayer {
     matches_played: number
     matches_won: number
     win_rate: number
+    role: string
     created_at: string
     rank: number
 }
@@ -28,7 +29,7 @@ export async function getTopPlayers(
         // 1. Fetch all non-admin profiles
         const { data: profiles, error: profilesError } = await supabase
             .from('profiles')
-            .select('id, username, avatar_url, created_at')
+            .select('id, username, avatar_url, created_at, role')
             .neq('role', 'admin')
             .order('created_at', { ascending: false })
 
@@ -79,6 +80,7 @@ export async function getTopPlayers(
                 matches_played: 0,
                 matches_won: 0,
                 win_rate: 0,
+                role: p.role,
                 created_at: p.created_at,
                 rank: 0,
             }

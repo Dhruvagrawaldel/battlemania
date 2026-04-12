@@ -40,17 +40,8 @@ export function Footer() {
               <span style={{ fontSize: '22px', fontWeight: '900', color: '#ffffff', letterSpacing: '-0.5px', fontFamily: 'sans-serif' }}>
                 Battle
               </span>
-              <span style={{
-                fontSize: '22px',
-                fontWeight: '900',
-                color: '#ff6b00',
-                fontFamily: 'sans-serif',
-                margin: '0 2px',
-              }}>
-                ✕
-              </span>
-              <span style={{ fontSize: '22px', fontWeight: '900', color: '#ffffff', letterSpacing: '-0.5px', fontFamily: 'sans-serif' }}>
-                Ground
+              <span style={{ fontSize: '22px', fontWeight: '900', color: '#ff6b00', letterSpacing: '-0.5px', fontFamily: 'sans-serif', margin: '0 6px' }}>
+                Mania
               </span>
             </div>
 
@@ -189,7 +180,7 @@ export function Footer() {
           gap: '12px',
         }}>
           <p style={{ color: '#555555', fontSize: '13px', margin: 0 }}>
-            © 2025 BattleXGround. All rights reserved.
+            © 2025 Battle Mania. All rights reserved.
           </p>
           <p style={{ color: '#555555', fontSize: '13px', margin: 0 }}>
             Made with ❤️ for Indian Gamers
