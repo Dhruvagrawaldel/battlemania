@@ -12,6 +12,7 @@ import {
     Star,
     Award,
     Calendar,
+    ClipboardList,
     Settings,
     LogOut,
     ChevronLeft,
@@ -26,6 +27,7 @@ const navigation = [
     { name: 'Top Players', href: '/admin/top-players', icon: Trophy },
     { name: 'Last Winners', href: '/admin/winners', icon: Award },
     { name: 'Tournaments', href: '/admin/tournaments', icon: Calendar },
+    { name: 'Registrations', href: '/admin/registrations', icon: ClipboardList },
 ]
 
 export function AdminSidebar() {
