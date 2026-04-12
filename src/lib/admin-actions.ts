@@ -140,6 +140,10 @@ export async function approveDeposit(transactionId: string, adminNotes?: string)
 
     // Use admin client (service role) to bypass RLS for wallet updates
     const adminSupabase = createAdminClient()
+    
+    if (!adminSupabase) {
+        return { success: false, error: 'Internal Server Error: Admin client misconfigured' }
+    }
 
     // First, get the transaction details
     const { data: txn, error: txnError } = await adminSupabase
