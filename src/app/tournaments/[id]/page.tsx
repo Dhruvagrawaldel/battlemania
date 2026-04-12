@@ -4,6 +4,8 @@ import { registerTeam } from '@/lib/actions'
 import { getWalletBalance } from '@/lib/wallet-actions'
 import Link from 'next/link'
 import { DynamicPlayerInputs } from '@/components/dynamic-player-inputs'
+import { getRoomDetails } from '@/lib/room-actions'
+import { MatchRoomDetails } from '@/components/room-details'
 
 export const revalidate = 0
 
@@ -50,37 +52,55 @@ export default async function TournamentPage({ params, searchParams }: { params:
         ? 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20'
         : 'text-gray-400 bg-gray-400/10 border-gray-400/20'
 
+    // Fetch gated room credentials
+    const roomInfo = await getRoomDetails(id)
+
     return (
         <div className="min-h-screen bg-[#0a0a0a] text-white font-sans">
 
             {/* Hero Banner with YouTube Video Background */}
             <div className="relative border-b border-[#2a2a2a] overflow-hidden" style={{ minHeight: '340px' }}>
                 
-                {/* YouTube Video Background */}
-                <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none" style={{ zIndex: 0 }}>
-                    <iframe
-                        src="https://www.youtube.com/embed/E3pJV16STvo?autoplay=1&mute=1&loop=1&playlist=E3pJV16STvo&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd720"
-                        title="Tournament Background"
-                        allow="autoplay; encrypted-media"
-                        className="absolute"
-                        style={{
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            width: '110vw',
-                            height: '110vh',
-                            minWidth: '100%',
-                            minHeight: '100%',
-                            border: 'none',
-                            pointerEvents: 'none',
-                        }}
-                    />
-                </div>
+                {/* YouTube Video Background — game-specific */}
+                {(() => {
+                    const game = (tournament.game || '').toLowerCase()
+                    const title = (tournament.title || '').toLowerCase()
+                    
+                    const isBGMI = game.includes('bgmi') || game.includes('pubg') || title.includes('bgmi') || title.includes('pubg') || title.includes('tdm')
+                    const isFreeFire = game.includes('free fire') || game.includes('freefire') || title.includes('free fire') || title.includes('freefire')
+
+                    const videoId = isBGMI ? 'E3pJV16STvo' : isFreeFire ? 'b0GJqa4oQZ8' : null
+
+                    return videoId ? (
+                        <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none" style={{ zIndex: 0 }}>
+                            <iframe
+                                src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd720`}
+                                title="Tournament Background"
+                                allow="autoplay; encrypted-media"
+                                className="absolute"
+                                style={{
+                                    top: '50%',
+                                    left: '50%',
+                                    transform: 'translate(-50%, -50%)',
+                                    width: '110vw',
+                                    height: '110vh',
+                                    minWidth: '100%',
+                                    minHeight: '100%',
+                                    border: 'none',
+                                    pointerEvents: 'none',
+                                }}
+                            />
+                        </div>
+                    ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#1a0a00] via-[#0d0d0d] to-[#0a0a0a]" style={{ zIndex: 0 }} />
+                    )
+                })()}
 
                 {/* Dark Overlay */}
                 <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.40) 0%, rgba(0,0,0,0.50) 100%)', zIndex: 1 }} />
                 {/* Orange Glow Accent */}
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_#ff572230,_transparent_60%)]" style={{ zIndex: 2 }} />
+
 
                 {/* Content */}
                 <div className="relative max-w-6xl mx-auto px-6 py-12" style={{ zIndex: 3 }}>
@@ -134,7 +154,17 @@ export default async function TournamentPage({ params, searchParams }: { params:
             </div>
 
 
-            <div className="max-w-6xl mx-auto px-6 py-10 grid md:grid-cols-5 gap-8">
+            <div className="max-w-6xl mx-auto px-6 py-10">
+                {/* Secure Room Details Box (Visible conditionally inside the component) */}
+                <MatchRoomDetails 
+                    roomId={roomInfo.roomId}
+                    roomPassword={roomInfo.roomPassword}
+                    isPublished={roomInfo.isPublished}
+                    isRegistered={roomInfo.isRegistered}
+                />
+
+                <div className="grid md:grid-cols-5 gap-8 mt-4">
+
 
                 {/* Registration Form */}
                 <div className="md:col-span-3">
@@ -370,6 +400,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                         </ul>
                     </div>
                 </div>
+            </div>
             </div>
 
             {/* Bracket Section */}

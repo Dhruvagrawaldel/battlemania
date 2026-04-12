@@ -1,5 +1,10 @@
-import AdminTournamentsPage from '@/app/admin/tournaments/page'
+import { AdminLayout } from '@/components/admin/admin-layout'
+import { MatchManagement } from '@/components/admin/match-management'
 
 export default function AdminMatchesPage() {
-    return <AdminTournamentsPage />
+    return (
+        <AdminLayout>
+            <MatchManagement />
+        </AdminLayout>
+    )
 }
