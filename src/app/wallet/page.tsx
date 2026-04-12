@@ -221,7 +221,7 @@ export default function WalletPage() {
                                                 {/* QR Code Container */}
                                                 <div className="flex justify-center bg-white p-4 rounded-xl w-48 h-48 mx-auto relative overflow-hidden">
                                                     <img 
-                                                        src="/images/qrimage.png" 
+                                                        src="/images/qr.jpeg" 
                                                         alt="Payment QR Code" 
                                                         className="w-full h-full object-contain" 
                                                     />
