@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation'
 const GAME_FILTERS = ['All Games', 'PUBG', 'Free Fire', 'Call of Duty', 'Valorant']
 
 /* ── 3D Tournament Card ── */
-function TournamentCard3D({ match, index, onJoin }: { match: any; index: number; onJoin?: () => void }) {
+function TournamentCard3D({ match, index }: { match: any; index: number }) {
   const router = useRouter()
   const ref = useRef<HTMLDivElement>(null)
   const mx = useMotionValue(0)
@@ -125,9 +125,9 @@ function TournamentCard3D({ match, index, onJoin }: { match: any; index: number;
               {/* CTA */}
               <motion.button
                 onClick={(e) => {
-                  if (onJoin) {
-                    e.stopPropagation()
-                    onJoin()
+                  e.stopPropagation()
+                  if (match?.id) {
+                    router.push(`/tournaments/${match.id}`)
                   }
                 }}
                 className="w-full py-2.5 rounded-lg text-sm font-semibold text-gray-400 transition-all duration-300 group-hover:text-white"
@@ -484,7 +484,6 @@ export default function TournamentsPage() {
                                     key={match.id}
                                     match={match}
                                     index={i}
-                                    onJoin={match.game === 'BGMI' ? () => openBgmiForm({ ...match, tournament: match.title }) : undefined}
                                 />
                             ))}
                         </AnimatePresence>
