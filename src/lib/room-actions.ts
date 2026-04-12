@@ -75,17 +75,17 @@ export async function getRoomDetails(tournamentId: string): Promise<{
 
     let isRegistered = false
     if (uniqueTeamIds.length > 0) {
-        const { data: reg, error: regErr } = await client
+        const { data: regs, error: regErr } = await client
             .from('tournament_registrations')
             .select('team_id')
             .eq('tournament_id', tournamentId)
             .in('team_id', uniqueTeamIds)
-            .maybeSingle()
+            .limit(1)
 
         if (regErr) {
             console.error('[RoomDetails] Registration check error:', JSON.stringify(regErr, null, 2))
         }
-        isRegistered = !!reg
+        isRegistered = !!(regs && regs.length > 0)
     }
 
     console.log(`[RoomDetails] Result: isRegistered=${isRegistered} for User=${user.id} Tournament=${tournamentId}`)
