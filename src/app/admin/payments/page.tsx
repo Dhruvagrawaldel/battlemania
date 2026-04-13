@@ -39,7 +39,7 @@ export default function AdminPaymentsPage() {
                     loadData(true) // Pass true for background refresh
                 }
             )
-            .subscribe((status) => {
+            .subscribe((status: string) => {
                 console.log('Subscription status:', status)
                 setSubscriptionStatus(status)
             })

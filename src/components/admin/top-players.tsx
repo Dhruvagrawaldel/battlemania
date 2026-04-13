@@ -38,7 +38,7 @@ export function TopPlayers({ initialPlayers, stats }: TopPlayersProps) {
                 .eq('user_id', player.id)
                 
             if (teamMemberships && teamMemberships.length > 0) {
-                const teamIds = teamMemberships.map(tm => tm.team_id)
+                const teamIds = teamMemberships.map((tm: any) => tm.team_id)
                 
                 const { data: registrations } = await supabase
                     .from('tournament_registrations')
@@ -49,7 +49,7 @@ export function TopPlayers({ initialPlayers, stats }: TopPlayersProps) {
                     .in('team_id', teamIds)
                     
                 if (registrations) {
-                    const uniqueTournaments = registrations.map(r => r.tournaments as any)
+                    const uniqueTournaments = registrations.map((r: any) => r.tournaments as any)
                     const deduped: any[] = []
                     const seen = new Set()
                     for (const t of uniqueTournaments) {
@@ -80,7 +80,7 @@ export function TopPlayers({ initialPlayers, stats }: TopPlayersProps) {
             })
 
             if (res.success) {
-                setPlayers(players.map(p => p.id === editingUser.id ? editingUser : p))
+                setPlayers(players.map((p: any) => p.id === editingUser.id ? editingUser : p))
                 setEditingUser(null)
             } else {
                 alert(res.error || 'Update failed')
@@ -108,7 +108,7 @@ export function TopPlayers({ initialPlayers, stats }: TopPlayersProps) {
                     return 0
             }
         })
-        setPlayers(sorted.map((p, i) => ({ ...p, rank: i + 1 })))
+        setPlayers(sorted.map((p: any, i: number) => ({ ...p, rank: i + 1 })))
     }
 
     const getRankIcon = (rank: number) => {
@@ -437,7 +437,7 @@ export function TopPlayers({ initialPlayers, stats }: TopPlayersProps) {
                                         <p className="text-gray-500 text-sm italic py-2 text-center">Loading tournaments...</p>
                                     ) : userTournaments.length > 0 ? (
                                         <ul className="space-y-2 text-sm text-white">
-                                            {userTournaments.map(t => (
+                                            {userTournaments.map((t: any) => (
                                                 <li key={t.id} className="flex justify-between items-center bg-[#1a1a1a] px-3 py-2 rounded-lg border border-[#333]">
                                                     <span className="font-bold truncate" title={t.title}>{t.title}</span>
                                                     <span className="text-[10px] text-[#ff5722] bg-[#ff5722]/10 border border-[#ff5722]/20 px-2 py-0.5 rounded uppercase font-black tracking-wider whitespace-nowrap ml-2">{t.game}</span>

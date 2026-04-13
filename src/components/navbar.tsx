@@ -27,7 +27,7 @@ export function Navbar() {
         checkAuth()
 
         // Real-time Auth Listener
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
             setIsAuthenticated(!!session?.user)
             if (session?.user) {
                 loadBalance()
@@ -96,7 +96,7 @@ export function Navbar() {
 
                     {/* Navigation */}
                     <nav className="hidden md:flex items-center gap-1">
-                        {navLinks.map((link) => {
+                        {navLinks.map((link: any) => {
                             const isActive = pathname === link.href
                             return (
                                 <Link

@@ -3,9 +3,43 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
-import Image from 'next/image'
+import { createClient } from '@/lib/supabase/client'
 
 export function GamingHero() {
+    const [stats, setStats] = React.useState({ players: '500+', prizes: '₹10k+', tournaments: '10+' })
+
+    React.useEffect(() => {
+        async function fetchStats() {
+            const supabase = createClient()
+            
+            // Fetch total players
+            const { count: playerCount } = await supabase
+                .from('profiles')
+                .select('*', { count: 'exact', head: true })
+
+            // Fetch total prize pool and tournament count
+            const { data: tourneyData } = await supabase
+                .from('tournaments')
+                .select('prize_pool')
+
+            const totalPrize = tourneyData?.reduce((sum: number, t: any) => sum + (t.prize_pool || 0), 0) || 0
+            const tourneyCount = tourneyData?.length || 0
+
+            setStats({
+                players: `${playerCount || 0}+`,
+                prizes: `₹${(totalPrize / 1000).toFixed(0)}k+`,
+                tournaments: `${tourneyCount}+`
+            })
+        }
+        fetchStats()
+    }, [])
+
+    const STATS_DATA = [
+        { value: stats.players, label: 'Players' },
+        { value: stats.prizes, label: 'Prize Pool' },
+        { value: stats.tournaments, label: 'Tournaments' },
+    ]
+
     return (
         <section className="relative w-full min-h-[calc(100vh-64px)] flex items-center overflow-hidden bg-[#0a0a0a]">
 
@@ -189,8 +223,6 @@ export function GamingHero() {
                             background: 'rgba(255,255,255,0.06)',
                             border: '1px solid rgba(255,255,255,0.18)',
                         }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')}
                     >
                         Explore Matches
                     </Link>
@@ -203,11 +235,7 @@ export function GamingHero() {
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.6, delay: 0.75 }}
                 >
-                    {[
-                        { value: '5K+', label: 'Players' },
-                        { value: '₹50k+', label: 'Prize Pool' },
-                        { value: '20+', label: 'Tournaments' },
-                    ].map((stat, i) => (
+                    {STATS_DATA.map((stat, i) => (
                         <div key={i} className="flex flex-col items-center gap-0.5">
                             <span className="text-white font-black text-2xl md:text-3xl leading-none"
                                 style={{ textShadow: '0 0 20px rgba(255,140,0,0.4)' }}>

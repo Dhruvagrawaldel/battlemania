@@ -286,7 +286,7 @@ export default function TournamentsPage() {
             return
         }
 
-        const teamIds = teamsData.map((team) => team.id)
+        const teamIds = teamsData.map((team: any) => team.id)
 
         const { data: registrations, error: registrationsError } = await supabase
             .from('tournament_registrations')
@@ -308,7 +308,7 @@ export default function TournamentsPage() {
                 status: reg.tournaments?.status as string,
                 teamName: reg.teams?.name as string,
             }))
-            .filter((item) => Boolean(item.id))
+            .filter((item: any) => Boolean(item.id))
 
         setMyTournaments(normalized)
         setIsMyTournamentsLoading(false)
@@ -570,7 +570,7 @@ export default function TournamentsPage() {
 
                                     const parsedMembers = memberUids
                                         .split(/[\n,]+/)
-                                        .map((value) => value.trim())
+                                        .map((value: string) => value.trim())
                                         .filter(Boolean)
 
                                     if (parsedMembers.length !== 4) {
