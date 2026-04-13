@@ -104,11 +104,11 @@ function TournamentCard3D({ match, index }: { match: any; index: number }) {
               <div className="flex items-end justify-between">
                 <div>
                   <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-0.5">Prize Pool</p>
-                  <p className="text-[#fbbf24] font-black text-xl leading-none">₹{match.prize_pool || 100}</p>
+                  <p className="text-[#fbbf24] font-black text-xl leading-none">₹{match.prize_pool ?? 0}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-0.5">Entry Fee</p>
-                  <p className="text-[#ff6b00] font-black text-xl leading-none">₹{match.entry_fee || 50}</p>
+                  <p className="text-[#ff6b00] font-black text-xl leading-none">₹{match.entry_fee ?? 0}</p>
                 </div>
               </div>
               {/* Progress */}

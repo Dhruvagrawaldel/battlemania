@@ -139,10 +139,37 @@ export default async function TournamentPage({ params, searchParams }: { params:
                     {/* Quick Stats */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
                         {[
-                            { label: 'Start Time', value: new Date(tournament.start_time).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) },
-                            { label: 'Team Size', value: '4 Players' },
-                            { label: 'Entry Fee', value: '₹100 / Player' },
-                            { label: 'Total Fee', value: '₹400 / Team' },
+                            { 
+                                label: 'Start Time', 
+                                value: tournament.start_time 
+                                    ? new Date(tournament.start_time).toLocaleString('en-IN', { 
+                                        day: '2-digit', 
+                                        month: 'short', 
+                                        year: 'numeric', 
+                                        hour: '2-digit', 
+                                        minute: '2-digit',
+                                        hour12: true 
+                                      }) 
+                                    : 'TBD' 
+                            },
+                            { 
+                                label: 'Team Size', 
+                                value: tournament.team_type 
+                                    ? `${tournament.team_type === 'solo' ? '1 Player' : tournament.team_type === 'duo' ? '2 Players' : '4 Players'} (${tournament.team_type.toUpperCase()})` 
+                                    : '4 Players (SQUAD)' 
+                            },
+                            { 
+                                label: 'Entry Fee', 
+                                value: (tournament.entry_fee ?? 0) > 0 
+                                    ? `₹${Math.floor(tournament.entry_fee / (tournament.team_type === 'solo' ? 1 : tournament.team_type === 'duo' ? 2 : 4))} / Player` 
+                                    : 'Free Entry' 
+                            },
+                            { 
+                                label: 'Total Fee', 
+                                value: (tournament.entry_fee ?? 0) > 0 
+                                    ? `₹${tournament.entry_fee} / Team` 
+                                    : 'Free' 
+                            },
                         ].map(stat => (
                             <div key={stat.label} className="bg-white/5 backdrop-blur border border-white/10 rounded-xl p-4">
                                 <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{stat.label}</p>
@@ -207,7 +234,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                     <div className="bg-black/50 border border-white/5 rounded-2xl p-5 shadow-inner">
                                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Entry Fee</p>
                                         <div className="flex items-end gap-2">
-                                            <span className="text-2xl font-black text-white">₹{tournament.entry_fee || 200}</span>
+                                            <span className="text-2xl font-black text-white">₹{tournament.entry_fee ?? 0}</span>
                                             <span className="text-xs text-gray-400 mb-1 font-medium">/ team</span>
                                         </div>
                                     </div>
@@ -219,7 +246,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                                     Wallet Balance
                                                     <span className="bg-green-500/20 text-green-400 text-[10px] px-1.5 py-0.5 rounded-[4px]">VERIFIED</span>
                                                 </p>
-                                                <span className={`text-2xl font-black tracking-wide ${walletBalance < (tournament.entry_fee || 200) ? 'text-red-400' : 'text-green-400'}`}>
+                                                <span className={`text-2xl font-black tracking-wide ${walletBalance < (tournament.entry_fee ?? 0) ? 'text-red-400' : 'text-green-400'}`}>
                                                     ₹{walletBalance}
                                                 </span>
                                             </div>
@@ -228,7 +255,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                             </div>
                                         </div>
                                         
-                                        {walletBalance < (tournament.entry_fee || 200) && (
+                                        {walletBalance < (tournament.entry_fee ?? 0) && (
                                             <div className="mt-3 text-xs text-red-400 font-medium flex items-center gap-1.5 border-t border-red-500/20 pt-3">
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                                                 Insufficient balance. <Link href="/wallet" className="underline hover:text-white transition-colors ml-1">Add funds here</Link>
@@ -339,7 +366,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                         <div className="flex justify-end pt-6 border-t border-white/5 mt-8">
                                             <button
                                                 type="submit"
-                                                disabled={walletBalance < (tournament.entry_fee || 200)}
+                                                disabled={walletBalance < (tournament.entry_fee ?? 0)}
                                                 className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#ff5b22] to-[#fbbf24] text-white text-sm font-black tracking-wide shadow-[0_0_20px_rgba(255,91,34,0.3)] hover:shadow-[0_0_40px_rgba(255,91,34,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none flex items-center gap-2"
                                             >
                                                 Submit Registration
