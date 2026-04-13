@@ -5,10 +5,45 @@ import { AdminLayout } from '@/components/admin/admin-layout'
 import { Check, X, Search, Filter, Loader2, Wallet, ArrowUpRight, ArrowDownRight, IndianRupee, Eye, ExternalLink, Mail, User, Clock, AlertCircle, TrendingUp } from 'lucide-react'
 import { getTransactions, getPaymentStats, approveDeposit, rejectTransaction, processWithdrawal } from '@/lib/admin-actions'
 import { createClient } from '@/lib/supabase/client'
+import { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+
+export type WalletTransactionBase = {
+    id: string
+    user_id: string
+    amount: number
+    type: string
+    created_at: string
+}
+
+export type WalletTransaction = WalletTransactionBase & {
+    status: string
+    updated_at?: string | null
+    transaction_ref?: string | null
+    image_url?: string | null
+    notes?: string | null
+    rejection_reason?: string | null
+    processed_by?: string | null
+    user_name?: string
+    user_email?: string
+    user_avatar?: string
+    proof_url?: string
+    upi_id?: string
+}
+
+export type PaymentStats = {
+    pendingDepositsCount: number
+    pendingDepositsAmount: number
+    pendingWithdrawalsCount: number
+    pendingWithdrawalsAmount: number
+    todayApprovedCount: number
+    todayRevenue: number
+    totalApprovedCount: number
+    totalRevenue: number
+}
 
 export default function AdminPaymentsPage() {
-    const [transactions, setTransactions] = useState<any[]>([])
-    const [stats, setStats] = useState<any>(null)
+    const [transactions, setTransactions] = useState<WalletTransaction[]>([])
+    const [stats, setStats] = useState<PaymentStats | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [isActionLoading, setIsActionLoading] = useState(false)
     const [filter, setFilter] = useState('all')
@@ -16,27 +51,50 @@ export default function AdminPaymentsPage() {
     const [searchQuery, setSearchQuery] = useState('')
 
     // Modal states
-    const [selectedTransaction, setSelectedTransaction] = useState<any>(null)
+    const [selectedTransaction, setSelectedTransaction] = useState<WalletTransaction | null>(null)
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [adminNotes, setAdminNotes] = useState('')
     const [rejectionReason, setRejectionReason] = useState('')
     const [isRejecting, setIsRejecting] = useState(false)
+    const [error, setError] = useState<string | null>(null)
     const [subscriptionStatus, setSubscriptionStatus] = useState<string>('connecting')
 
     useEffect(() => {
-        loadData()
+        let isMounted = true
+
+        const loadInitialData = async () => {
+            try {
+                const [txns, metrics] = await Promise.all([
+                    getTransactions(),
+                    getPaymentStats()
+                ])
+                if (isMounted) {
+                    setTransactions(txns)
+                    setStats(metrics)
+                    setError(null)
+                }
+            } catch (err) {
+                if (isMounted) {
+                    setError('Failed to load transactions')
+                    console.error('Error loading data:', err)
+                }
+            } finally {
+                if (isMounted) setIsLoading(false)
+            }
+        }
+
+        loadInitialData()
 
         const supabase = createClient()
-        console.log('Setting up real-time subscription for wallet_transactions...')
 
         const channel = supabase
             .channel('admin-payments-channel')
             .on(
                 'postgres_changes',
                 { event: '*', schema: 'public', table: 'wallet_transactions' },
-                (payload: any) => {
+                (payload: RealtimePostgresChangesPayload<Record<string, unknown>>) => {
                     console.log('Real-time change detected:', payload)
-                    loadData(true) // Pass true for background refresh
+                    loadData(true)
                 }
             )
             .subscribe((status: string) => {
@@ -45,15 +103,13 @@ export default function AdminPaymentsPage() {
             })
 
         return () => {
-            console.log('Cleaning up subscription...')
+            isMounted = false
             supabase.removeChannel(channel)
         }
     }, [])
 
 
     const loadData = async (isBackground = false) => {
-        if (!isBackground) setIsLoading(true)
-
         try {
             const [txns, metrics] = await Promise.all([
                 getTransactions(),
@@ -61,15 +117,17 @@ export default function AdminPaymentsPage() {
             ])
             setTransactions(txns)
             setStats(metrics)
-        } catch (error) {
-            console.error('Error loading data:', error)
-        } finally {
-            if (!isBackground) setIsLoading(false)
+            setError(null)
+        } catch (err) {
+            console.error('Error loading data:', err)
+            if (!isBackground) {
+                setError('Failed to refresh transactions')
+            }
         }
     }
 
 
-    const handleApprove = async (txn: any) => {
+    const handleApprove = async (txn: WalletTransaction) => {
         setIsActionLoading(true)
         let res
         if (txn.type === 'deposit') {
@@ -118,6 +176,17 @@ export default function AdminPaymentsPage() {
     return (
         <AdminLayout>
             <div className="space-y-8 p-4">
+                {/* Error Alert */}
+                {error && (
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex items-center gap-3">
+                        <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+                        <p className="text-sm text-red-500 font-medium">{error}</p>
+                        <button onClick={() => setError(null)} className="ml-auto text-red-500 hover:text-white">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
+
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="flex flex-col gap-1">
@@ -303,7 +372,7 @@ export default function AdminPaymentsPage() {
                                             </span>
                                         </td>
                                         <td className="px-6 py-6 font-black text-sm text-white">
-                                            ₹{parseFloat(txn.amount).toLocaleString()}
+                                            ₹{Number(txn.amount).toLocaleString()}
                                         </td>
                                         <td className="px-6 py-6">
                                             <div className="space-y-1">
@@ -390,7 +459,7 @@ export default function AdminPaymentsPage() {
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Amount</p>
-                                    <p className="text-2xl font-black text-green-500">₹{parseFloat(selectedTransaction.amount).toLocaleString()}</p>
+                                    <p className="text-2xl font-black text-green-500">₹{Number(selectedTransaction.amount).toLocaleString()}</p>
                                 </div>
                             </div>
 
