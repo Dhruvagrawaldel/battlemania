@@ -34,7 +34,7 @@ export default function AdminPaymentsPage() {
             .on(
                 'postgres_changes',
                 { event: '*', schema: 'public', table: 'wallet_transactions' },
-                (payload) => {
+                (payload: any) => {
                     console.log('Real-time change detected:', payload)
                     loadData(true) // Pass true for background refresh
                 }
