@@ -17,6 +17,8 @@ type MatchForm = {
     maxPlayers: number
     prize: number
     fee: number
+    soloFee: number
+    squadFee: number
     startTime: string
     status: MatchStatus
 }
@@ -59,6 +61,8 @@ export default function AdminTournamentsPage() {
                 maxPlayers: Number(tournament.max_teams ?? 0),
                 prize: Number(tournament.prize_pool ?? 0),
                 fee: Number(tournament.entry_fee ?? 0),
+                soloFee: Number(tournament.solo_fee ?? 0),
+                squadFee: Number(tournament.squad_fee ?? 0),
                 startTime: formatDateTimeInput(tournament.start_time as string | null),
                 status: (tournament.status ?? 'draft') as MatchStatus
             }))
@@ -78,6 +82,8 @@ export default function AdminTournamentsPage() {
         maxPlayers: 0,
         prize: 0,
         fee: 0,
+        soloFee: 0,
+        squadFee: 0,
         startTime: '',
         status: 'draft' as MatchStatus
     })
@@ -121,6 +127,8 @@ export default function AdminTournamentsPage() {
                 max_teams: match.maxPlayers,
                 prize_pool: match.prize,
                 entry_fee: match.fee,
+                solo_fee: match.soloFee,
+                squad_fee: match.squadFee,
                 start_time: match.startTime ? new Date(match.startTime).toISOString() : null,
                 status: match.status === 'draft' ? 'upcoming' : match.status
             }
@@ -355,7 +363,47 @@ export default function AdminTournamentsPage() {
                                             </div>
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Entry Fee</label>
+                                            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Solo Fee</label>
+                                            <div className="relative">
+                                                <IndianRupee className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                                                <input
+                                                    disabled={!isEditing}
+                                                    type="number"
+                                                    value={match.soloFee ?? 0}
+                                                    onChange={(event) =>
+                                                        updateMatch(
+                                                            match.id,
+                                                            'soloFee',
+                                                            event.target.value === '' ? 0 : Number(event.target.value)
+                                                        )
+                                                    }
+                                                    className="w-full rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] pl-10 pr-4 py-3 text-sm font-bold text-white outline-none focus:border-[#ff5722]/60"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Squad Fee</label>
+                                            <div className="relative">
+                                                <IndianRupee className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                                                <input
+                                                    disabled={!isEditing}
+                                                    type="number"
+                                                    value={match.squadFee ?? 0}
+                                                    onChange={(event) =>
+                                                        updateMatch(
+                                                            match.id,
+                                                            'squadFee',
+                                                            event.target.value === '' ? 0 : Number(event.target.value)
+                                                        )
+                                                    }
+                                                    className="w-full rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] pl-10 pr-4 py-3 text-sm font-bold text-white outline-none focus:border-[#ff5722]/60"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-3">
+                                        <div className="space-y-2">
+                                            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Generic Fee</label>
                                             <div className="relative">
                                                 <IndianRupee className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                                                 <input

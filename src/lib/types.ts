@@ -24,6 +24,8 @@ export type Tournament = {
     game: string
     prize_pool: number
     entry_fee: number
+    solo_fee?: number
+    squad_fee?: number
     team_type: 'solo' | 'duo' | 'squad'
     created_at: string
 }

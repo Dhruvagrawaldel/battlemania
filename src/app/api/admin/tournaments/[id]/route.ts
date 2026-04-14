@@ -25,6 +25,8 @@ export async function PUT(
         max_teams,
         prize_pool,
         entry_fee,
+        solo_fee,
+        squad_fee,
         start_time,
         status
     } = body
@@ -38,6 +40,8 @@ export async function PUT(
         max_teams,
         prize_pool,
         entry_fee,
+        solo_fee,
+        squad_fee,
         status: status === 'draft' ? 'upcoming' : status
     }
     if (start_time) {

@@ -22,6 +22,8 @@ export async function POST(request: Request) {
             max_teams,
             prize_pool,
             entry_fee,
+            solo_fee,
+            squad_fee,
             start_time,
             status
         } = body
@@ -39,6 +41,8 @@ export async function POST(request: Request) {
                 max_teams,
                 prize_pool,
                 entry_fee,
+                solo_fee,
+                squad_fee,
                 start_time: start_time || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
                 status: dbStatus
             })
