@@ -55,6 +55,11 @@ export default async function TournamentPage({ params, searchParams }: { params:
     // Fetch gated room credentials
     const roomInfo = await getRoomDetails(id)
 
+    // Fee Calculation Variables
+    const teamSize = tournament.team_type === 'solo' ? 1 : tournament.team_type === 'duo' ? 2 : 4
+    const teamFee = tournament.entry_fee ?? 0
+    const perPlayerFee = teamFee > 0 ? Math.floor(teamFee / teamSize) : 0
+
     return (
         <div className="min-h-screen bg-[#0a0a0a] text-white font-sans">
 
@@ -160,14 +165,14 @@ export default async function TournamentPage({ params, searchParams }: { params:
                             },
                             { 
                                 label: 'Entry Fee', 
-                                value: (tournament.entry_fee ?? 0) > 0 
-                                    ? `₹${Math.floor(tournament.entry_fee / (tournament.team_type === 'solo' ? 1 : tournament.team_type === 'duo' ? 2 : 4))} / Player` 
+                                value: perPlayerFee > 0 
+                                    ? `₹${perPlayerFee} / Player` 
                                     : 'Free Entry' 
                             },
                             { 
                                 label: 'Total Fee', 
-                                value: (tournament.entry_fee ?? 0) > 0 
-                                    ? `₹${tournament.entry_fee} / Team` 
+                                value: teamFee > 0 
+                                    ? `₹${teamFee} / Team` 
                                     : 'Free' 
                             },
                         ].map(stat => (
@@ -234,28 +239,28 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                     <div className="bg-black/50 border border-white/5 rounded-2xl p-5 shadow-inner">
                                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Entry Fee</p>
                                         <div className="flex items-end gap-2">
-                                            <span className="text-2xl font-black text-white">₹{tournament.entry_fee ?? 0}</span>
+                                            <span className="text-2xl font-black text-white">₹{teamFee}</span>
                                             <span className="text-xs text-gray-400 mb-1 font-medium">/ team</span>
                                         </div>
                                     </div>
                                     
-                                    <div className={`border rounded-2xl p-5 relative overflow-hidden ${walletBalance < (tournament.entry_fee || 200) ? 'bg-red-500/5 border-red-500/20' : 'bg-green-500/5 border-green-500/20'}`}>
+                                    <div className={`border rounded-2xl p-5 relative overflow-hidden ${walletBalance < teamFee ? 'bg-red-500/5 border-red-500/20' : 'bg-green-500/5 border-green-500/20'}`}>
                                         <div className="flex justify-between items-start">
                                             <div>
                                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1 flex items-center gap-1.5">
                                                     Wallet Balance
                                                     <span className="bg-green-500/20 text-green-400 text-[10px] px-1.5 py-0.5 rounded-[4px]">VERIFIED</span>
                                                 </p>
-                                                <span className={`text-2xl font-black tracking-wide ${walletBalance < (tournament.entry_fee ?? 0) ? 'text-red-400' : 'text-green-400'}`}>
+                                                <span className={`text-2xl font-black tracking-wide ${walletBalance < teamFee ? 'text-red-400' : 'text-green-400'}`}>
                                                     ₹{walletBalance}
                                                 </span>
                                             </div>
                                             <div className="w-10 h-10 rounded-full bg-black/20 flex items-center justify-center">
-                                                <svg className={`w-5 h-5 ${walletBalance < (tournament.entry_fee || 200) ? 'text-red-400' : 'text-green-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                                                <svg className={`w-5 h-5 ${walletBalance < teamFee ? 'text-red-400' : 'text-green-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
                                             </div>
                                         </div>
                                         
-                                        {walletBalance < (tournament.entry_fee ?? 0) && (
+                                        {walletBalance < teamFee && (
                                             <div className="mt-3 text-xs text-red-400 font-medium flex items-center gap-1.5 border-t border-red-500/20 pt-3">
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                                                 Insufficient balance. <Link href="/wallet" className="underline hover:text-white transition-colors ml-1">Add funds here</Link>
@@ -366,7 +371,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                         <div className="flex justify-end pt-6 border-t border-white/5 mt-8">
                                             <button
                                                 type="submit"
-                                                disabled={walletBalance < (tournament.entry_fee ?? 0)}
+                                                disabled={walletBalance < teamFee}
                                                 className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#ff5b22] to-[#fbbf24] text-white text-sm font-black tracking-wide shadow-[0_0_20px_rgba(255,91,34,0.3)] hover:shadow-[0_0_40px_rgba(255,91,34,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none flex items-center gap-2"
                                             >
                                                 Submit Registration
