@@ -17,6 +17,8 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
     const [upiId, setUpiId] = useState('')
     const [newUpiId, setNewUpiId] = useState('')
     const [amount, setAmount] = useState('')
+    const [proofUrl, setProofUrl] = useState('')
+    const [txnRef, setTxnRef] = useState('')
     const [transactions, setTransactions] = useState<Transaction[]>([])
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
     const [isLoading, setIsLoading] = useState(false)
@@ -82,11 +84,13 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
         setIsLoading(true)
         setMessage(null)
 
-        const result = await createDepositRequest(depositAmount)
+        const result = await createDepositRequest(depositAmount, proofUrl, txnRef)
 
         if (result.success) {
             setMessage({ type: 'success', text: 'Deposit request created! Admin will approve shortly.' })
             setAmount('')
+            setProofUrl('')
+            setTxnRef('')
             await loadWalletData()
         } else {
             setMessage({ type: 'error', text: result.error || 'Failed to create deposit request' })
@@ -131,7 +135,7 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
     }
 
     const copyUpiId = () => {
-        navigator.clipboard.writeText('battlemania@paytm')
+        navigator.clipboard.writeText('kartiksinghal844-1@okicici')
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
     }
@@ -139,8 +143,8 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
     if (!isOpen) return null
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-            <div className="relative w-full max-w-2xl bg-[#1a1a1a] rounded-2xl border-2 border-[#ff5722] shadow-[0_0_50px_rgba(255,87,34,0.3)] max-h-[90vh] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="relative w-full max-w-2xl bg-[#1a1a1a] rounded-2xl border-2 border-[#ff5722] shadow-[0_0_50px_rgba(255,87,34,0.3)] max-h-[90vh] overflow-hidden flex flex-col">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-[#3a3a3a]">
                     <div className="flex items-center gap-3">
@@ -165,51 +169,51 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
                 </div>
 
                 {/* Tabs */}
-                <div className="flex border-b border-[#3a3a3a] bg-[#0d0d0d]">
+                <div className="flex overflow-x-auto whitespace-nowrap scrollbar-hide border-b border-[#3a3a3a] bg-[#0d0d0d]">
                     <button
                         onClick={() => { setActiveTab('deposit'); setMessage(null); }}
-                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all ${activeTab === 'deposit'
+                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all min-w-[120px] ${activeTab === 'deposit'
                             ? 'bg-[#ff5722] text-white'
                             : 'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'
                             }`}
                     >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-4 h-4 flex-shrink-0" />
                         Add Money
                     </button>
                     <button
                         onClick={() => { setActiveTab('withdraw'); setMessage(null); }}
-                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all ${activeTab === 'withdraw'
+                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all min-w-[120px] ${activeTab === 'withdraw'
                             ? 'bg-[#ff5722] text-white'
                             : 'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'
                             }`}
                     >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="w-4 h-4 flex-shrink-0" />
                         Withdraw
                     </button>
                     <button
                         onClick={() => { setActiveTab('upi'); setMessage(null); }}
-                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all ${activeTab === 'upi'
+                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all min-w-[120px] ${activeTab === 'upi'
                             ? 'bg-[#ff5722] text-white'
                             : 'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'
                             }`}
                     >
-                        <Settings className="w-4 h-4" />
+                        <Settings className="w-4 h-4 flex-shrink-0" />
                         UPI Settings
                     </button>
                     <button
                         onClick={() => { setActiveTab('history'); setMessage(null); }}
-                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all ${activeTab === 'history'
+                        className={`flex-1 py-3 px-4 font-bold text-sm flex items-center justify-center gap-2 transition-all min-w-[120px] ${activeTab === 'history'
                             ? 'bg-[#ff5722] text-white'
                             : 'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'
                             }`}
                     >
-                        <History className="w-4 h-4" />
+                        <History className="w-4 h-4 flex-shrink-0" />
                         History
                     </button>
                 </div>
 
                 {/* Content */}
-                <div className="p-6 overflow-y-auto max-h-[calc(90vh-280px)]">
+                <div className="p-6 flex-1 overflow-y-auto">
                     {/* Deposit Tab */}
                     {activeTab === 'deposit' && (
                         <div className="space-y-4">
@@ -245,7 +249,7 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
                                 <p className="text-sm font-bold text-white mb-2">Payment Instructions:</p>
                                 <p className="text-xs text-gray-400 mb-3">Send money to our UPI ID:</p>
                                 <div className="flex items-center gap-2 bg-[#1a1a1a] p-3 rounded-lg">
-                                    <code className="flex-1 text-[#ff5722] font-mono">battlemania@paytm</code>
+                                    <code className="flex-1 text-[#ff5722] font-mono">kartiksinghal844-1@okicici</code>
                                     <button
                                         onClick={copyUpiId}
                                         className="p-2 hover:bg-[#2a2a2a] rounded transition-colors"
@@ -258,8 +262,35 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
                                     </button>
                                 </div>
                                 <p className="text-xs text-gray-500 mt-3">
-                                    After payment, click &quot;Submit Request&quot; below. Admin will verify and credit your wallet within 24 hours.
+                                    After payment, fill the details and click &quot;Submit Request&quot; below.
                                 </p>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-400 mb-2">
+                                    Transaction Ref / UTR
+                                </label>
+                                <input
+                                    type="text"
+                                    value={txnRef}
+                                    onChange={(e) => setTxnRef(e.target.value)}
+                                    placeholder="12 digit UTR Number"
+                                    className="w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-white focus:border-[#ff5722] focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-400 mb-2">
+                                    Proof Link (Screenshot)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={proofUrl}
+                                    onChange={(e) => setProofUrl(e.target.value)}
+                                    placeholder="URL to your payment screenshot"
+                                    className="w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-white focus:border-[#ff5722] focus:outline-none"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Use hosts like imgbb.com to upload screenshot.</p>
                             </div>
 
                             {message && (
