@@ -26,6 +26,20 @@ export default function WalletPage() {
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
     const [copied, setCopied] = useState(false)
 
+    const loadData = async () => {
+        setLoading(true)
+        const [balRes, statsRes, histRes] = await Promise.all([
+            getWalletBalance(),
+            getWalletStats(),
+            getTransactionHistory()
+        ])
+
+        if (balRes.data) setBalance(balRes.data.balance)
+        if (statsRes) setStats({ totalDeposits: statsRes.totalDeposits, totalWithdrawals: statsRes.totalWithdrawals })
+        if (histRes.data) setTransactions(histRes.data)
+        setLoading(false)
+    }
+
     useEffect(() => {
         loadData()
 
@@ -55,20 +69,6 @@ export default function WalletPage() {
             supabase.removeChannel(transactionsChannel)
         }
     }, [])
-
-    const loadData = async () => {
-        setLoading(true)
-        const [balRes, statsRes, histRes] = await Promise.all([
-            getWalletBalance(),
-            getWalletStats(),
-            getTransactionHistory()
-        ])
-
-        if (balRes.data) setBalance(balRes.data.balance)
-        if (statsRes) setStats({ totalDeposits: statsRes.totalDeposits, totalWithdrawals: statsRes.totalWithdrawals })
-        if (histRes.data) setTransactions(histRes.data)
-        setLoading(false)
-    }
 
     const handleDeposit = async (e: React.FormEvent) => {
         e.preventDefault()

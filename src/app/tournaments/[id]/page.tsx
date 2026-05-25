@@ -14,36 +14,51 @@ export default async function TournamentPage({ params, searchParams }: { params:
     const { id } = await params
     const { registered, error: regError, fee } = await searchParams
 
-    const { data: tournament, error } = await supabase
-        .from('tournaments')
-        .select('*')
-        .eq('id', id)
-        .single()
+    // Fetch initial tournament data, registrations, and user in parallel
+    const [tournamentRes, registrationsRes, userRes] = await Promise.all([
+        supabase
+            .from('tournaments')
+            .select('*')
+            .eq('id', id)
+            .single(),
+        supabase
+            .from('tournament_registrations')
+            .select('team_id, teams(name, logo_url)')
+            .eq('tournament_id', id),
+        supabase.auth.getUser()
+    ])
 
+    const { data: tournament, error } = tournamentRes
     if (error || !tournament) {
         notFound()
     }
 
-    const { data: registrations } = await supabase
-        .from('tournament_registrations')
-        .select('team_id, teams(name, logo_url)')
-        .eq('tournament_id', id)
+    const { data: registrations } = registrationsRes
+    const user = userRes.data?.user
 
-    const { data: { user } } = await supabase.auth.getUser()
-
-    // Fetch teams captained by user (for dropdown)
+    // Fetch user teams, wallet balance, and room details in parallel (only if logged in)
     let userTeams: any[] = []
-    if (user) {
-        const { data } = await supabase
-            .from('teams')
-            .select('id, name')
-            .eq('captain_id', user.id)
-        userTeams = data || []
-    }
+    let walletBalance = 0
+    let roomInfo: {
+        roomId: string | null
+        roomPassword: string | null
+        isPublished: boolean
+        isRegistered: boolean
+    } = { roomId: null, roomPassword: null, isPublished: false, isRegistered: false }
 
-    // Fetch user's actual wallet balance
-    const { data: wallet } = await getWalletBalance()
-    const walletBalance = wallet?.balance || 0
+    if (user) {
+        const [teamsRes, walletRes, roomRes] = await Promise.all([
+            supabase
+                .from('teams')
+                .select('id, name')
+                .eq('captain_id', user.id),
+            getWalletBalance(user.id),
+            getRoomDetails(id, user.id)
+        ])
+        userTeams = teamsRes.data || []
+        walletBalance = walletRes.data?.balance || 0
+        roomInfo = roomRes
+    }
 
     const spotsLeft = tournament.max_teams - (registrations?.length || 0)
     const statusColor = tournament.status === 'upcoming'
@@ -51,9 +66,6 @@ export default async function TournamentPage({ params, searchParams }: { params:
         : tournament.status === 'ongoing'
         ? 'text-yellow-400 bg-yellow-400/10 border-yellow-400/20'
         : 'text-gray-400 bg-gray-400/10 border-gray-400/20'
-
-    // Fetch gated room credentials
-    const roomInfo = await getRoomDetails(id)
 
     // Fee Calculation Variables
     const teamSize = tournament.team_type === 'solo' ? 1 : tournament.team_type === 'duo' ? 2 : 4
@@ -355,7 +367,7 @@ export default async function TournamentPage({ params, searchParams }: { params:
                                                     autoComplete="new-password"
                                                     data-lpignore="true"
                                                     spellCheck="false"
-                                                    placeholder="Leader BGMI ID"
+                                                    placeholder="LEADER GAME UID"
                                                     className="w-full h-12 rounded-xl border border-white/10 bg-black/40 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] focus:bg-white/5 transition-all duration-300 placeholder:text-[#555] placeholder:font-sans"
                                                 />
                                             </div>

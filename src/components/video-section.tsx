@@ -82,6 +82,7 @@ export function VideoSection() {
                                 <img 
                                     src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
                                     alt="Video Thumbnail"
+                                    loading="lazy"
                                     className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700 brightness-[0.8]"
                                 />
                                 

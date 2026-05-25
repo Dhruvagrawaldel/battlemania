@@ -63,7 +63,7 @@ export function DynamicPlayerInputs({ maxPlayers = 3, minPlayers = 1 }: { maxPla
                             spellCheck="false"
                             value={player}
                             onChange={(e) => handlePlayerChange(index, e.target.value)}
-                            placeholder="Enter Member BGMI ID"
+                            placeholder="ENTER THE GAME UID"
                             className="w-full h-12 rounded-xl border border-white/10 bg-black/40 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff5b22] focus:ring-1 focus:ring-[#ff5b22] focus:bg-white/5 transition-all duration-300 placeholder:text-[#555] placeholder:font-sans"
                         />
                     </div>

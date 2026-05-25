@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
     LayoutDashboard, 
@@ -24,6 +25,7 @@ import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import { createClient } from '@/lib/supabase/client'
 import { getWalletBalance, getTransactionHistory, Transaction } from '@/lib/wallet-actions'
+import { getUserRegistrations } from '@/lib/actions'
 
 type TabType = 'dashboard' | 'history' | 'wallet' | 'profile'
 
@@ -69,26 +71,9 @@ export default function ProfileDashboard() {
             if (histRes.data) setTransactions(histRes.data)
 
             // Fetch match history (registrations)
-            const { data: regData } = await supabase
-                .from('tournament_registrations')
-                .select(`
-                    id,
-                    created_at,
-                    tournaments (
-                        id,
-                        title,
-                        game,
-                        start_time,
-                        prize_pool,
-                        status
-                    ),
-                    teams (
-                        name
-                    )
-                `)
-                .order('created_at', { ascending: false })
+            const regRes = await getUserRegistrations()
             
-            setRegistrations(regData || [])
+            setRegistrations(regRes.data || [])
             setLoading(false)
         }
 
@@ -273,7 +258,7 @@ export default function ProfileDashboard() {
                                                     <div className="p-12 text-center text-gray-500">
                                                         <p className="italic mb-2">No matches found</p>
                                                         <p className="text-sm">Join tournaments to see your match history here.</p>
-                                                        <a href="/tournaments" className="mt-4 inline-block px-6 py-2 bg-[#ff5722] text-white rounded-lg font-bold text-sm">Find Tournaments</a>
+                                                        <Link href="/tournaments" className="mt-4 inline-block px-6 py-2 bg-[#ff5722] text-white rounded-lg font-bold text-sm">Find Tournaments</Link>
                                                     </div>
                                                 )}
                                             </div>

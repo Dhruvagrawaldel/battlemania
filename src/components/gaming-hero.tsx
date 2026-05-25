@@ -7,8 +7,10 @@ import { createClient } from '@/lib/supabase/client'
 
 export function GamingHero() {
     const [stats, setStats] = React.useState({ players: '500+', prizes: '₹10k+', tournaments: '10+' })
+    const [isVideoLoaded, setIsVideoLoaded] = React.useState(false)
 
     React.useEffect(() => {
+        setIsVideoLoaded(true)
         async function fetchStats() {
             const supabase = createClient()
             
@@ -68,15 +70,17 @@ export function GamingHero() {
             `}</style>
 
             {/* ── Background ── */}
-            <div className="absolute inset-0 z-0">
-                <video
-                    src="/videos/bgmi-background.webm"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="absolute inset-0 object-cover w-full h-full opacity-100"
-                />
+            <div className="absolute inset-0 z-0 bg-[#0a0a0a]">
+                {isVideoLoaded && (
+                    <video
+                        src="/videos/bgmi-background.webm"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="absolute inset-0 object-cover w-full h-full opacity-100 transition-opacity duration-1000"
+                    />
+                )}
                 {/* Fades */}
                 <div className="absolute inset-y-0 left-0 w-48 bg-gradient-to-r from-[#0a0a0a] to-transparent" />
                 <div className="absolute inset-y-0 right-0 w-48 bg-gradient-to-l from-[#0a0a0a] to-transparent" />

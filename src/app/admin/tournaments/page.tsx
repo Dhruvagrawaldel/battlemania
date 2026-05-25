@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout } from '@/components/admin/admin-layout'
-import { Save, Plus, Pencil, X, Trophy, Gamepad2, Users, IndianRupee, Calendar } from 'lucide-react'
+import { Save, Plus, Pencil, X, Trophy, Gamepad2, Users, IndianRupee, Calendar, Upload, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 type MatchStatus = 'draft' | 'upcoming' | 'ongoing' | 'completed'
@@ -29,13 +29,17 @@ const formatDateTimeInput = (value?: string | null) => {
     if (!value) return ''
     const date = new Date(value)
     if (Number.isNaN(date.getTime())) return ''
-    return date.toISOString().slice(0, 16)
+    // Add IST offset (5.5 hours) to display correctly in datetime-local
+    const istOffset = 5.5 * 60 * 60 * 1000
+    const istDate = new Date(date.getTime() + istOffset)
+    return istDate.toISOString().slice(0, 16)
 }
 
 export default function AdminTournamentsPage() {
     const [matches, setMatches] = useState<MatchForm[]>([])
     const [editingId, setEditingId] = useState<string | null>(null)
     const [savingId, setSavingId] = useState<string | null>(null)
+    const [uploadingId, setUploadingId] = useState<string | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
 
     useEffect(() => {
@@ -106,6 +110,31 @@ export default function AdminTournamentsPage() {
         if (editingId === id) setEditingId(null)
     }
 
+    const handleImageUpload = async (id: string, file: File) => {
+        setUploadingId(id)
+        try {
+            const formData = new FormData()
+            formData.append('file', file)
+
+            const response = await fetch('/api/admin/upload-image', {
+                method: 'POST',
+                body: formData
+            })
+
+            const result = await response.json()
+            if (!response.ok) {
+                throw new Error(result.error || 'Failed to upload image')
+            }
+
+            updateMatch(id, 'imageUrl', result.url)
+        } catch (error: any) {
+            console.error('Upload error:', error)
+            alert(error.message || 'Error uploading image')
+        } finally {
+            setUploadingId(null)
+        }
+    }
+
     const safeJson = async (response: Response) => {
         const text = await response.text()
         if (!text) return {}
@@ -129,7 +158,7 @@ export default function AdminTournamentsPage() {
                 entry_fee: match.fee,
                 solo_fee: match.soloFee,
                 squad_fee: match.squadFee,
-                start_time: match.startTime ? new Date(match.startTime).toISOString() : null,
+                start_time: match.startTime ? new Date(`${match.startTime}+05:30`).toISOString() : null,
                 status: match.status === 'draft' ? 'upcoming' : match.status
             }
 
@@ -242,13 +271,36 @@ export default function AdminTournamentsPage() {
                                                     </div>
                                                 )}
                                             </div>
-                                            <input
-                                                disabled={!isEditing}
-                                                value={match.imageUrl ?? ''}
-                                                onChange={(event) => updateMatch(match.id, 'imageUrl', event.target.value)}
-                                                placeholder="Paste match image URL"
-                                                className="w-full rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] px-4 py-3 text-xs font-bold text-white outline-none transition-colors focus:border-[#ff5722]/60"
-                                            />
+                                            <div className="flex gap-2">
+                                                <input
+                                                    disabled={!isEditing}
+                                                    value={match.imageUrl ?? ''}
+                                                    onChange={(event) => updateMatch(match.id, 'imageUrl', event.target.value)}
+                                                    placeholder="Paste match image URL"
+                                                    className="w-full rounded-xl border border-[#2a2a2a] bg-[#0d0d0d] px-4 py-3 text-xs font-bold text-white outline-none transition-colors focus:border-[#ff5722]/60"
+                                                />
+                                                {isEditing && (
+                                                    <div className="relative shrink-0 flex items-center justify-center w-12 h-12 rounded-xl border border-[#2a2a2a] bg-[#1a1a1a] hover:bg-[#252525] transition-colors cursor-pointer overflow-hidden">
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                                                            onChange={(e) => {
+                                                                if (e.target.files && e.target.files[0]) {
+                                                                    handleImageUpload(match.id, e.target.files[0])
+                                                                    e.target.value = '' // Reset input
+                                                                }
+                                                            }}
+                                                            disabled={uploadingId === match.id}
+                                                        />
+                                                        {uploadingId === match.id ? (
+                                                            <Loader2 className="h-4 w-4 animate-spin text-[#ff5722]" />
+                                                        ) : (
+                                                            <Upload className="h-4 w-4 text-gray-400 group-hover:text-white" />
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between">

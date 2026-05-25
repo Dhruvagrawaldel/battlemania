@@ -31,7 +31,7 @@ export function Footer() {
   return (
     <footer style={{ backgroundColor: '#111111', borderTop: '1px solid #2a2a2a' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '60px 40px 40px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '48px', alignItems: 'start' }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 items-start">
 
           {/* Left Column – Brand */}
           <div>

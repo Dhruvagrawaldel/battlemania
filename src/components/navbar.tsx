@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { UserNav } from './user-nav'
 import { WalletModal } from './wallet-modal'
-import { Wallet, Coins, User } from 'lucide-react'
+import { Wallet, Coins, User, Menu, X } from 'lucide-react'
 import { getWalletBalance } from '@/lib/wallet-actions'
 import { createClient } from '@/lib/supabase/client'
 
@@ -13,7 +13,13 @@ export function Navbar() {
     const [isWalletOpen, setIsWalletOpen] = useState(false)
     const [balance, setBalance] = useState(0)
     const [isAuthenticated, setIsAuthenticated] = useState(false)
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
     const pathname = usePathname()
+
+    const loadBalance = async () => {
+        const result = await getWalletBalance()
+        if (result.data) setBalance(result.data.balance)
+    }
 
     useEffect(() => {
         const supabase = createClient()
@@ -42,12 +48,9 @@ export function Navbar() {
             .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_transactions' }, () => loadBalance())
             .subscribe()
 
-        const pollInterval = setInterval(() => loadBalance(), 5000)
-
         return () => {
             subscription.unsubscribe()
             supabase.removeChannel(channel)
-            clearInterval(pollInterval)
         }
     }, [])
 
@@ -57,10 +60,7 @@ export function Navbar() {
         window.location.href = '/login'
     }
 
-    const loadBalance = async () => {
-        const result = await getWalletBalance()
-        if (result.data) setBalance(result.data.balance)
-    }
+
 
     const handleWalletClose = () => {
         setIsWalletOpen(false)
@@ -161,8 +161,92 @@ export function Navbar() {
                                 Login
                             </Link>
                         )}
+                        {/* Mobile Menu Toggle */}
+                        <button 
+                            className="md:hidden p-2 text-gray-400 hover:text-white transition-colors"
+                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                        >
+                            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                        </button>
                     </div>
                 </div>
+
+                {/* Mobile Menu Panel */}
+                {isMobileMenuOpen && (
+                    <div className="md:hidden bg-[#0a0a0a] border-b border-white/5 px-6 py-4 space-y-4">
+                        <nav className="flex flex-col gap-2">
+                            {navLinks.map((link: any) => {
+                                const isActive = pathname === link.href
+                                return (
+                                    <Link
+                                        key={link.href}
+                                        href={link.href}
+                                        onClick={() => setIsMobileMenuOpen(false)}
+                                        className={`px-4 py-3 text-sm font-semibold rounded-lg transition-all
+                                            ${isActive
+                                                ? 'bg-white/10 text-white'
+                                                : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                                            }`}
+                                    >
+                                        {link.label}
+                                    </Link>
+                                )
+                            })}
+                        </nav>
+                        
+                        {isAuthenticated && (
+                            <div className="flex flex-col gap-3 pt-4 border-t border-white/10">
+                                <div className="flex items-center justify-between px-4 py-3 bg-white/5 rounded-lg border border-white/10">
+                                    <div className="flex items-center gap-2">
+                                        <Coins className="w-4 h-4 text-[#ff6b00]" />
+                                        <span className="text-sm font-bold text-gray-300">Balance</span>
+                                    </div>
+                                    <span className="text-sm font-bold text-white">₹{balance.toFixed(0)}</span>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setIsMobileMenuOpen(false)
+                                        setIsWalletOpen(true)
+                                    }}
+                                    className="flex items-center justify-center gap-2 px-4 py-3 bg-white/5 border border-white/10 text-white text-sm font-semibold rounded-lg hover:bg-white/10 transition-all"
+                                >
+                                    <Wallet className="w-4 h-4" />
+                                    <span>Open Wallet</span>
+                                </button>
+                            </div>
+                        )}
+                        
+                        <div className="pt-4 border-t border-white/10">
+                            {isAuthenticated ? (
+                                <div className="flex flex-col gap-3">
+                                    <Link
+                                        href="/profile"
+                                        onClick={() => setIsMobileMenuOpen(false)}
+                                        className="flex items-center justify-center gap-2 px-5 py-3 bg-[#ff6b00] hover:bg-[#ff8c00] text-white text-sm font-bold rounded-lg transition-all"
+                                    >
+                                        <User className="w-4 h-4" />
+                                        Profile
+                                    </Link>
+                                    <button
+                                        onClick={handleLogout}
+                                        className="w-full px-5 py-3 bg-transparent border border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white text-sm font-bold rounded-lg transition-all"
+                                    >
+                                        Logout
+                                    </button>
+                                </div>
+                            ) : (
+                                <Link
+                                    href="/login"
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className="flex items-center justify-center gap-2 px-5 py-3 bg-[#ff6b00] hover:bg-[#ff8c00] text-white text-sm font-bold rounded-lg transition-all shadow-lg"
+                                >
+                                    <User className="w-4 h-4" />
+                                    Login
+                                </Link>
+                            )}
+                        </div>
+                    </div>
+                )}
             </header>
 
             <WalletModal isOpen={isWalletOpen} onClose={handleWalletClose} />

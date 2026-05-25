@@ -21,41 +21,53 @@ export interface Transaction {
     created_at: string
 }
 
-export async function getWalletBalance(): Promise<{ data: WalletData | null; error: string | null }> {
+export async function getWalletBalance(userId?: string): Promise<{ data: WalletData | null; error: string | null }> {
     const supabase = await createClient()
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-        return { data: null, error: 'Not authenticated' }
+    let activeUserId = userId
+    if (!activeUserId) {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+            return { data: null, error: 'Not authenticated' }
+        }
+        activeUserId = user.id
     }
 
-    // Get UPI ID from wallet table (graceful — upi_id column may not exist yet)
+    // Get UPI ID from wallet table (graceful — upi_id column may not exist yet) and transactions in parallel
     let savedUpiId: string | null = null
-    try {
-        const { data: walletData } = await supabase
-            .from('user_wallets')
-            .select('upi_id')
-            .eq('user_id', user.id)
-            .maybeSingle()
-        savedUpiId = (walletData as any)?.upi_id ?? null
-    } catch {
-        // Column might not exist — ignore
+    
+    const fetchWalletUpi = async () => {
+        try {
+            return await supabase
+                .from('user_wallets')
+                .select('upi_id')
+                .eq('user_id', activeUserId)
+                .maybeSingle()
+        } catch {
+            return { data: null }
+        }
     }
 
-    // Calculate balance directly from completed transactions (source of truth)
-    const { data: deposits } = await supabase
-        .from('wallet_transactions')
-        .select('amount')
-        .eq('user_id', user.id)
-        .eq('type', 'deposit')
-        .eq('status', 'completed')
+    const [walletRes, depositsRes, withdrawalsRes] = await Promise.all([
+        fetchWalletUpi(),
+        supabase
+            .from('wallet_transactions')
+            .select('amount')
+            .eq('user_id', activeUserId)
+            .eq('type', 'deposit')
+            .eq('status', 'completed'),
+        supabase
+            .from('wallet_transactions')
+            .select('amount')
+            .eq('user_id', activeUserId)
+            .eq('type', 'withdrawal')
+            .in('status', ['pending', 'processing', 'completed', 'approved'])
+    ])
 
-    const { data: withdrawals } = await supabase
-        .from('wallet_transactions')
-        .select('amount')
-        .eq('user_id', user.id)
-        .eq('type', 'withdrawal')
-        .in('status', ['pending', 'processing', 'completed', 'approved'])
+    savedUpiId = (walletRes?.data as { upi_id?: string | null } | null)?.upi_id ?? null
+
+    const deposits = depositsRes.data
+    const withdrawals = withdrawalsRes.data
 
     const totalDeposits = deposits?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
     const totalWithdrawals = withdrawals?.reduce((sum, t) => sum + Number(t.amount), 0) || 0
@@ -198,7 +210,7 @@ export async function createWithdrawalRequest(amount: number, bankDetails?: stri
         .eq('user_id', user.id)
         .maybeSingle()
 
-    const savedUpiId: string | null = (walletData as any)?.upi_id ?? null
+    const savedUpiId: string | null = (walletData as { upi_id?: string | null } | null)?.upi_id ?? null
     const effectiveBankDetails = bankDetails || savedUpiId
 
     if (!effectiveBankDetails) {

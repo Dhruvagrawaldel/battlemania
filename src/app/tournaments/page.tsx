@@ -250,7 +250,10 @@ export default function TournamentsPage() {
     const [dbUpcomingMatches, setDbUpcomingMatches] = useState<any[]>([])
     
     // Stable random seed to permanently defeat Chrome autofill without React re-renders breaking focus
-    const formRandId = useMemo(() => Math.random().toString(36).substring(2, 9), [])
+    const [formRandId, setFormRandId] = useState('')
+    useEffect(() => {
+        setFormRandId(Math.random().toString(36).substring(2, 9))
+    }, [])
     const [dbLiveMatches, setDbLiveMatches] = useState<any[]>([])
     const [isLoadingMatches, setIsLoadingMatches] = useState(true)
 
@@ -706,7 +709,7 @@ export default function TournamentsPage() {
                                             autoCapitalize="off"
                                             data-lpignore="true"
                                             spellCheck="false"
-                                            placeholder="Leader BGMI ID"
+                                            placeholder="LEADER GAME UID"
                                             value={leaderUid}
                                             onChange={(event) => setLeaderUid(event.target.value)}
                                             className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition-all duration-300 focus:border-[#ff6b00] focus:bg-white/5 focus:ring-1 focus:ring-[#ff6b00]"
@@ -725,7 +728,7 @@ export default function TournamentsPage() {
                                         data-lpignore="true"
                                         spellCheck="false"
                                         rows={4}
-                                        placeholder="Enter all team member BGMI IDs (one per line)"
+                                        placeholder="ENTER ALL TEAM MEMBER GAME UIDs (ONE PER LINE)"
                                         value={memberUids}
                                         onChange={(event) => setMemberUids(event.target.value)}
                                         className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition-all duration-300 focus:border-[#ff6b00] focus:bg-white/5 focus:ring-1 focus:ring-[#ff6b00]"

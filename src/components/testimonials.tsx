@@ -157,7 +157,7 @@ function TestimonialCard({
                   display: 'inline-block',
                 }}
               >
-                "
+                &quot;
               </span>
             </motion.div>
 
@@ -193,6 +193,7 @@ function TestimonialCard({
                   <img
                     src={testimonial.avatar}
                     alt={testimonial.name}
+                    loading="lazy"
                     className="w-full h-full object-cover"
                   />
                 </div>

@@ -34,7 +34,7 @@ export async function saveRoomCredentials(
 }
 
 // ── User: Get room details only if registered and published ────────────────────
-export async function getRoomDetails(tournamentId: string): Promise<{
+export async function getRoomDetails(tournamentId: string, userId?: string): Promise<{
     roomId: string | null
     roomPassword: string | null
     isPublished: boolean
@@ -43,29 +43,41 @@ export async function getRoomDetails(tournamentId: string): Promise<{
 }> {
     const supabase = await createClient()
 
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user) {
-        return { roomId: null, roomPassword: null, isPublished: false, isRegistered: false, error: 'Not authenticated' }
+    let activeUserId = userId
+    if (!activeUserId) {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+            return { roomId: null, roomPassword: null, isPublished: false, isRegistered: false, error: 'Not authenticated' }
+        }
+        activeUserId = user.id
     }
 
     // ── Check if user is registered in this tournament ────────────────────────
     const adminClient = createAdminClient()
     const client = adminClient || supabase
 
-    console.log(`[RoomDetails] Verifying registration for user: ${user.id}`)
+    console.log(`[RoomDetails] Verifying registration for user: ${activeUserId}`)
 
-    // 1. Get teams where user is Captain
-    const { data: captainTeams } = await client
-        .from('teams')
-        .select('id')
-        .eq('captain_id', user.id)
+    // 1. Fetch captained teams, member teams, and tournament details in parallel
+    const [captainTeamsRes, memberTeamsRes, tournamentRes] = await Promise.all([
+        client
+            .from('teams')
+            .select('id')
+            .eq('captain_id', activeUserId),
+        client
+            .from('team_members')
+            .select('team_id')
+            .eq('user_id', activeUserId),
+        client
+            .from('tournaments')
+            .select('room_id, room_password, is_published')
+            .eq('id', tournamentId)
+            .single()
+    ])
 
-    // 2. Get teams where user is a Member
-    const { data: memberTeams } = await client
-        .from('team_members')
-        .select('team_id')
-        .eq('user_id', user.id)
+    const captainTeams = captainTeamsRes.data
+    const memberTeams = memberTeamsRes.data
+    const tournament = tournamentRes.data
 
     const teamIds = [
         ...(captainTeams?.map(t => t.id) || []),
@@ -88,14 +100,7 @@ export async function getRoomDetails(tournamentId: string): Promise<{
         isRegistered = !!(regs && regs.length > 0)
     }
 
-    console.log(`[RoomDetails] Result: isRegistered=${isRegistered} for User=${user.id} Tournament=${tournamentId}`)
-
-    // Fetch tournament room details (always fetch; we gate display on the frontend)
-    const { data: tournament, error: tournErr } = await client
-        .from('tournaments')
-        .select('room_id, room_password, is_published')
-        .eq('id', tournamentId)
-        .single()
+    console.log(`[RoomDetails] Result: isRegistered=${isRegistered} for User=${activeUserId} Tournament=${tournamentId}`)
 
     const isPublished = tournament?.is_published ?? false
 

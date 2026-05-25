@@ -95,15 +95,13 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
     return (
         <>
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap');
-
         .lb-root {
           min-height: 100vh;
           background: #0a0a0f;
           position: relative;
           overflow: hidden;
           padding: 48px 16px 64px;
-          font-family: 'Rajdhani', sans-serif;
+          font-family: var(--font-rajdhani), sans-serif;
         }
 
         /* scanline overlay */
@@ -155,7 +153,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           margin-bottom: 40px;
         }
         .lb-eyebrow {
-          font-family: 'Share Tech Mono', monospace;
+          font-family: var(--font-share-tech), monospace;
           color: #ff6b00;
           font-size: 11px;
           letter-spacing: 6px;
@@ -164,7 +162,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           opacity: 0.8;
         }
         .lb-title {
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-size: clamp(28px, 5vw, 42px);
           font-weight: 900;
           color: #fff;
@@ -294,7 +292,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           display: flex;
           align-items: center;
           justify-content: center;
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-size: 15px;
           font-weight: 900;
           position: relative;
@@ -317,7 +315,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           display: flex;
           align-items: center;
           justify-content: center;
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-weight: 700;
           font-size: 14px;
           color: #fff;
@@ -336,7 +334,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           min-width: 0;
         }
         .lb-name {
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-size: 16px;
           font-weight: 700;
           color: #fff;
@@ -348,7 +346,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           text-shadow: 0 0 10px rgba(255,255,255,0.3);
         }
         .lb-game {
-          font-family: 'Rajdhani', sans-serif;
+          font-family: var(--font-rajdhani), sans-serif;
           font-size: 13px;
           color: rgba(255,255,255,0.4);
           letter-spacing: 2px;
@@ -378,7 +376,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
 
         /* ── Prize ── */
         .lb-prize {
-          font-family: 'Share Tech Mono', monospace;
+          font-family: var(--font-share-tech), monospace;
           font-size: 22px;
           font-weight: 400;
           color: #ff6b00;
@@ -423,14 +421,14 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
         }
 
         .lb-bottom-label {
-          font-family: 'Rajdhani', sans-serif;
+          font-family: var(--font-rajdhani), sans-serif;
           font-size: 13px;
           letter-spacing: 3px;
           color: rgba(255,255,255,0.4);
           text-transform: uppercase;
         }
         .lb-bottom-count {
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-size: clamp(22px, 4vw, 32px);
           font-weight: 900;
           color: #fff;
@@ -475,7 +473,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
           100% { transform: scale(1.8); opacity: 0; }
         }
         .lb-live-text {
-          font-family: 'Orbitron', sans-serif;
+          font-family: var(--font-orbitron), sans-serif;
           font-size: 11px;
           font-weight: 700;
           color: #00c853;
@@ -489,7 +487,7 @@ export function LeaderboardClient({ winners }: { winners: LeaderboardEntry[] }) 
                 <div className="lb-content">
                     {/* Header */}
                     <div className="lb-header mt-8">
-                        <p className="lb-eyebrow">// tournament results</p>
+                        <p className="lb-eyebrow">{"// tournament results"}</p>
                         <h1 className="lb-title">Official <span>Leaderboard</span></h1>
                         <div className="lb-divider" />
                     </div>

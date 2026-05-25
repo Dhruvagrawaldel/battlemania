@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { User } from '@supabase/supabase-js'
+import { User, AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { User as UserIcon, LogOut, ChevronDown, Wallet } from 'lucide-react'
 
 export function UserNav() {
     const [user, setUser] = useState<User | null>(null)
-    const [profile, setProfile] = useState<any>(null)
+    const [profile, setProfile] = useState<{ username?: string } | null>(null)
     const [isOpen, setIsOpen] = useState(false)
     const supabase = createClient()
     const router = useRouter()
@@ -29,12 +29,12 @@ export function UserNav() {
         }
         getUser()
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
             setUser(session?.user ?? null)
         })
 
         return () => subscription.unsubscribe()
-    }, [])
+    }, [supabase])
 
     const handleSignOut = async () => {
         await supabase.auth.signOut()

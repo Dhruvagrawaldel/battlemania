@@ -11,16 +11,16 @@ export default function AdminWalletPage() {
     const [processingId, setProcessingId] = useState<string | null>(null)
     const [filter, setFilter] = useState<'all' | 'deposit' | 'withdrawal'>('all')
 
-    useEffect(() => {
-        loadTransactions()
-    }, [])
-
     const loadTransactions = async () => {
         setIsLoading(true)
         const data = await getPendingTransactions()
         setTransactions(data)
         setIsLoading(false)
     }
+
+    useEffect(() => {
+        loadTransactions()
+    }, [])
 
     const handleApprove = async (txn: any) => {
         if (!confirm(`Are you sure you want to approve this ${txn.type}?`)) return

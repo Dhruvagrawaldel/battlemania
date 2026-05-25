@@ -22,34 +22,11 @@ export async function login(formData: FormData): Promise<AuthResponse | void> {
     }
 
     revalidatePath('/', 'layout')
-    redirect('/')
+    return { success: true, message: 'Logged in successfully!' }
 }
 
 export async function signup(formData: FormData): Promise<AuthResponse | void> {
-    const supabase = await createClient()
-
-    const email = formData.get('email') as string
-    const password = formData.get('password') as string
-    const username = formData.get('username') as string
-
-    const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            emailRedirectTo: undefined,
-            data: {
-                username,
-            }
-        }
-    })
-
-    if (error) {
-        return { error: error.message }
-    }
-
-    revalidatePath('/', 'layout')
-    // Redirect immediately after signup
-    redirect('/')
+    return { error: 'Signing up with email and password is disabled. Please sign up using your Google Account.' }
 }
 
 export async function signout() {

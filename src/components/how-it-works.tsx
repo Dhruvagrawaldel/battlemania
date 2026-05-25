@@ -206,7 +206,7 @@ function StepCard({
 ────────────────────────────────────────── */
 function Connector({ color }: { color: string }) {
   return (
-    <div className="hidden md:flex flex-1 items-center mx-3 mt-[-56px]">
+    <div className="hidden lg:flex flex-1 items-center mx-3 mt-[-56px]">
       {/* Track line */}
       <div className="relative w-full">
         <motion.div
@@ -284,7 +284,7 @@ export function HowItWorks() {
 
         {/* Steps + Connectors */}
         <div
-          className="flex flex-col md:flex-row items-center md:items-start justify-center gap-10 md:gap-0"
+          className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-0"
           style={{ perspective: 1400 }}
         >
           {STEPS.map((step, i) => (

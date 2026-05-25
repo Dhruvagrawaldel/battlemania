@@ -93,6 +93,9 @@ export async function registerTeam(
     const user = await requireAuth()
     const supabase = await createClient()
 
+    const adminSupabase = createAdminClient()
+    const client = adminSupabase || supabase
+
     let resolvedTeamId = teamId
 
     // If no teamId provided, auto-create a team with the given teamName
@@ -102,7 +105,7 @@ export async function registerTeam(
         }
 
         // Create the team
-        const { data: newTeam, error: teamCreateError } = await supabase
+        const { data: newTeam, error: teamCreateError } = await client
             .from('teams')
             .insert({
                 name: teamName.trim(),
@@ -118,13 +121,17 @@ export async function registerTeam(
         resolvedTeamId = newTeam.id
 
         // Add user as team member
-        await supabase.from('team_members').insert({
+        const { error: memberError } = await client.from('team_members').insert({
             team_id: resolvedTeamId,
             user_id: user.id,
         })
 
+        if (memberError) {
+             return { error: `Could not add you to the team: ${memberError.message}` }
+        }
+
         // Upgrade role to captain
-        await supabase.from('profiles').update({ role: 'captain' }).eq('id', user.id)
+        await client.from('profiles').update({ role: 'captain' }).eq('id', user.id)
     } else {
         // Verify the user is actually the captain of this team
         const { data: team } = await supabase
@@ -137,9 +144,6 @@ export async function registerTeam(
             return { error: 'You must be the captain of this team to register it.' }
         }
     }
-
-    const adminSupabase = createAdminClient()
-    const client = adminSupabase || supabase
 
     // Check if user is already registered in this tournament (via any team they're in)
     const { data: userTeams } = await supabase
@@ -274,4 +278,47 @@ export async function registerTeam(
     return { success: true, entryFee }
 }
 
+export async function getUserRegistrations() {
+    const user = await requireAuth()
+    const supabase = createAdminClient() || await createClient()
+    
+    // 1. Get all teams the user belongs to
+    const { data: userTeams } = await supabase
+        .from('team_members')
+        .select('team_id')
+        .eq('user_id', user.id)
 
+    if (!userTeams || userTeams.length === 0) {
+        return { data: [] }
+    }
+
+    const teamIds = userTeams.map(t => t.team_id)
+
+    // 2. Fetch registrations for those teams
+    const { data: regData, error } = await supabase
+        .from('tournament_registrations')
+        .select(`
+            id,
+            created_at,
+            tournaments (
+                id,
+                title,
+                game,
+                start_time,
+                prize_pool,
+                status
+            ),
+            teams (
+                name
+            )
+        `)
+        .in('team_id', teamIds)
+        .order('created_at', { ascending: false })
+
+    if (error) {
+        console.error('Error fetching user registrations:', error)
+        return { error: error.message }
+    }
+
+    return { data: regData || [] }
+}

@@ -22,11 +22,7 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
     const [isLoading, setIsLoading] = useState(false)
     const [copied, setCopied] = useState(false)
 
-    useEffect(() => {
-        if (isOpen) {
-            loadWalletData()
-        }
-    }, [isOpen])
+
 
     const loadWalletData = async () => {
         const walletResult = await getWalletBalance()
@@ -41,6 +37,12 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
             setTransactions(transactionsResult.data)
         }
     }
+
+    useEffect(() => {
+        if (isOpen) {
+            loadWalletData()
+        }
+    }, [isOpen])
 
     const handleUpdateUpi = async () => {
         if (!newUpiId.trim()) {
@@ -256,7 +258,7 @@ export function WalletModal({ isOpen, onClose }: WalletModalProps) {
                                     </button>
                                 </div>
                                 <p className="text-xs text-gray-500 mt-3">
-                                    After payment, click "Submit Request" below. Admin will verify and credit your wallet within 24 hours.
+                                    After payment, click &quot;Submit Request&quot; below. Admin will verify and credit your wallet within 24 hours.
                                 </p>
                             </div>
 
