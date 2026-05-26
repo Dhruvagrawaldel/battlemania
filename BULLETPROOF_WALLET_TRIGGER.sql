@@ -1,4 +1,6 @@
--- BULLETPROOF WALLET TRIGGER
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6240455863572100"
+     crossorigin="anonymous"></script>
+0-- BULLETPROOF WALLET TRIGGER
 -- This ensures the "Available Balance" ALWAYS matches the transaction history.
 -- It works automatically, so you don't have to worry about manual sync.
 
